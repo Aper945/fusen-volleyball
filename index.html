@@ -1,0 +1,3275 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>氣球排球小比賽</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden}
+  body{
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    background:linear-gradient(180deg,#f8efdb 0%,#f3e2c2 55%,#e9cf9f 100%);color:#173a4d;user-select:none;-webkit-user-select:none;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  #scene{position:fixed;inset:0;touch-action:none}
+  #scene canvas{display:block}
+  button{font-family:inherit;cursor:pointer;border:none}
+  button:focus-visible{outline:3px solid #ff8fb3;outline-offset:2px}
+
+  /* ---------- HUD ---------- */
+  #hud{position:fixed;top:0;left:0;right:0;z-index:10;pointer-events:none;
+    padding:calc(8px + env(safe-area-inset-top,0px)) 10px 0}
+  #hudRow{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+  .panel{background:rgba(255,255,255,.92);border-radius:18px;box-shadow:0 4px 16px rgba(23,58,77,.18)}
+  #scorePanel{padding:7px 16px 8px;text-align:center;min-width:176px}
+  #matchLabel{font-size:12.5px;font-weight:900;color:#5b7d8f;letter-spacing:1px;white-space:nowrap}
+  #matchScore{font-size:21px;font-weight:900;line-height:1.15;white-space:nowrap;color:#173a4d}
+  #matchScore b{font-size:30px}
+  #matchScore .ours b{color:#e5487c}
+  #matchScore .theirs b{color:#f2762e}
+  #matchScore .colon{color:#9db8c6;margin:0 5px}
+  #serveLine{font-size:13px;font-weight:900;color:#5b7d8f;white-space:nowrap}
+  #serveLine b{color:#0e8a7b}
+  #nextServeLine{font-size:11.5px;font-weight:800;color:#8aa6b5;white-space:nowrap;line-height:1.3}
+  #phaseLabel{display:inline-block;background:#fff1f6;color:#c2255c;border-radius:999px;padding:2px 12px;font-size:13.5px;font-weight:900;margin:3px 0 2px;white-space:nowrap}
+  #touchCount{font-size:19px;white-space:nowrap;font-weight:900;line-height:1.15;color:#e5487c}
+  #touchCount small{font-size:14px;color:#5b7d8f;font-weight:700}
+
+  #avatars{display:flex;gap:6px;padding:8px 10px;align-items:flex-start;pointer-events:auto}
+  .avatar{text-align:center;width:56px;background:transparent;padding:2px 0 0;border-radius:14px}
+  button.avatar{min-height:74px}
+  .avatar .dots{display:flex;justify-content:center;gap:4px;height:10px;margin-top:1px}
+  .avatar .dot{width:8px;height:8px;border-radius:50%;border:2px solid #9db8c6;background:#fff}
+  .avatar .dot.on{background:#e5487c;border-color:#e5487c}
+  .avatar .warn{position:absolute;left:-4px;top:-6px;width:20px;height:20px;border-radius:50%;
+    background:#e03131;color:#fff;font-size:12px;font-weight:900;line-height:20px;display:none;border:2px solid #fff}
+  .avatar.warn .warn{display:block}
+  .avatar.warn .face{border-color:#e03131}
+  .avatar.untouched .face{box-shadow:0 0 0 3px #ffd93d,0 0 14px rgba(255,183,3,.95)}
+  .avatar.choosing{cursor:pointer}
+  .avatar.choosing:active{transform:scale(.94)}
+  .avatar .face{position:relative;width:44px;height:44px;margin:0 auto;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:900;color:#fff;
+    border:3px solid #d7e6ee;background:#b9cfdb;transition:all .35s}
+  .avatar .name{font-size:12px;font-weight:700;color:#5b7d8f;margin-top:2px;white-space:nowrap}
+  .avatar .face{font-size:23px}
+  .avatar.player .face{box-shadow:0 0 0 3px #ff8fb3}
+  .avatar.player .name{color:#e5487c;font-weight:900}
+  .avatar.touched .face{background:var(--c);border-color:#fff;box-shadow:0 0 0 3px var(--c),0 4px 10px rgba(23,58,77,.25);transform:scale(1.08)}
+  .avatar.touched .name{color:#173a4d}
+  .avatar .atk{position:absolute;right:-5px;bottom:-5px;width:22px;height:22px;border-radius:50%;
+    background:#e5487c;font-size:13px;line-height:22px;display:none;border:2px solid #fff;
+    box-shadow:0 3px 8px rgba(229,72,124,.55)}
+  .avatar.attackCandidate .atk{display:block}
+  .avatar.attackCandidate{animation:atkBounce .5s ease-in-out infinite alternate}
+  .avatar.attackCandidate .face{border-color:#e5487c;box-shadow:0 0 0 3px #ff8fb3,0 0 16px rgba(229,72,124,.8);transform:scale(1.14)}
+  @keyframes atkBounce{from{transform:translateY(0)}to{transform:translateY(-5px)}}
+  .avatar .serveMark{position:absolute;left:-8px;bottom:-8px;width:24px;height:24px;border-radius:50%;
+    background:#fff;font-size:15px;line-height:24px;display:none;border:2px solid #f2762e;
+    box-shadow:0 3px 8px rgba(242,118,46,.55);z-index:2}
+  .avatar.serving .serveMark{display:block}
+  .avatar.serving .face{border-color:#f2762e;box-shadow:0 0 0 3px #ffb37a,0 0 14px rgba(242,118,46,.85);transform:scale(1.1)}
+  .avatar .check{position:absolute;right:-3px;top:-3px;width:19px;height:19px;border-radius:50%;
+    background:#12b76a;color:#fff;font-size:12px;font-weight:900;line-height:19px;display:none;
+    border:2px solid #fff}
+  .avatar.touched .check{display:block}
+  .avatar.next .face{animation:pulseRing 1s infinite}
+  @keyframes pulseRing{0%,100%{box-shadow:0 0 0 0 rgba(255,183,3,.85)}50%{box-shadow:0 0 0 8px rgba(255,183,3,0)}}
+
+  #btnCol{display:flex;flex-direction:column;gap:6px;pointer-events:auto}
+  .hudBtn{min-width:52px;min-height:44px;padding:6px 10px;border-radius:14px;background:rgba(255,255,255,.92);
+    box-shadow:0 4px 12px rgba(23,58,77,.18);font-size:14px;font-weight:900;color:#2c5a73}
+  .hudBtn.on{background:#ffd93d;color:#7a5200}
+  /* 回首頁：常駐右上 HUD 首位，粉紅色醒目好找，不擋球路與落點 */
+  #homeBtn{background:linear-gradient(180deg,#ff7fa8,#e5487c);color:#fff;
+    border:3px solid #fff;box-shadow:0 5px 16px rgba(229,72,124,.5);
+    font-size:15px;white-space:nowrap;padding:6px 12px}
+  #homeBtn:active{transform:scale(.96)}
+
+  /* ---------- 風寶 hint ---------- */
+  #hint{position:fixed;left:50%;transform:translateX(-50%);z-index:10;pointer-events:none;
+    top:calc(148px + env(safe-area-inset-top,0px));
+    display:flex;align-items:center;gap:10px;width:max-content;max-width:min(94vw,540px);
+    background:rgba(255,255,255,.9);border-radius:999px;padding:6px 18px 6px 7px;
+    box-shadow:0 6px 20px rgba(23,58,77,.22)}
+  #hint svg{flex:none}
+  #hintText{font-size:19px;font-weight:900;line-height:1.3}
+  #hintText .hl{color:#e5487c}
+
+  /* ---------- 得分橫幅 ---------- */
+  #pointBanner{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%);z-index:15;
+    pointer-events:none;text-align:center;background:rgba(255,255,255,.96);
+    border-radius:26px;box-shadow:0 14px 40px rgba(23,58,77,.3);
+    padding:16px 34px;max-width:min(92vw,520px);animation:pointPop .35s ease-out}
+  #pointBanner[hidden]{display:none}
+  #pointTitle{font-size:34px;font-weight:900;color:#e5487c;line-height:1.2}
+  #pointTitle.theirs{color:#f2762e}
+  #pointReason{font-size:17px;font-weight:800;color:#2c4a5c;line-height:1.5;margin-top:4px}
+  @keyframes pointPop{0%{transform:translate(-50%,-50%) scale(.8);opacity:0}
+    100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
+  @media (max-width:640px){
+    #pointBanner{padding:12px 20px;top:38%}
+    #pointTitle{font-size:26px}
+    #pointReason{font-size:15px}
+  }
+  @media (prefers-reduced-motion:reduce){#pointBanner{animation:none}}
+
+  /* ---------- controls ---------- */
+  #controls{position:fixed;left:0;right:0;z-index:10;pointer-events:none;
+    bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    display:flex;justify-content:space-between;align-items:flex-end;padding:0 18px}
+  #joyBase{pointer-events:auto;position:relative;width:128px;height:128px;border-radius:50%;
+    background:rgba(255,255,255,.35);border:3px solid rgba(255,255,255,.75);touch-action:none}
+  #joyBase::before,#joyBase::after{content:"";position:absolute;background:rgba(255,255,255,.5);border-radius:2px}
+  #joyBase::before{left:50%;top:12px;bottom:12px;width:3px;transform:translateX(-50%)}
+  #joyBase::after{top:50%;left:12px;right:12px;height:3px;transform:translateY(-50%)}
+  #joyKnob{position:absolute;left:50%;top:50%;width:56px;height:56px;border-radius:50%;
+    background:#fff;box-shadow:0 5px 14px rgba(23,58,77,.35);transform:translate(-50%,-50%);
+    display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;color:#2c5a73}
+  #hitBtn{pointer-events:auto;width:118px;height:118px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#ffb3cb,#f45d8f 70%);
+    color:#fff;font-size:30px;font-weight:900;letter-spacing:2px;
+    box-shadow:0 8px 22px rgba(229,72,124,.5),inset 0 -6px 0 rgba(0,0,0,.12);
+    border:4px solid #fff;touch-action:none;transition:transform .08s}
+  #hitBtn:active{transform:scale(.93)}
+  #hitBtn.ready{animation:hitPulse .7s infinite}
+  @keyframes hitPulse{0%,100%{box-shadow:0 8px 22px rgba(229,72,124,.5),0 0 0 0 rgba(255,217,61,.9)}
+    50%{box-shadow:0 8px 22px rgba(229,72,124,.5),0 0 0 18px rgba(255,217,61,0)}}
+  #keyHint{align-self:center;background:rgba(23,58,77,.55);color:#fff;font-size:13px;font-weight:700;
+    padding:7px 14px;border-radius:999px}
+  @media (pointer:coarse){#keyHint{display:none}}
+
+  /* ---------- overlays ---------- */
+  .overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
+    padding:16px 16px calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:rgba(23,58,77,.28)}
+  .overlay[hidden]{display:none}
+  /* 回首頁確認：蓋在所有畫面之上，避免誤觸結束比賽 */
+  #homeConfirmOverlay{z-index:30;background:rgba(23,58,77,.45)}
+  #homeConfirmOverlay .card{max-width:420px}
+  #homeConfirmTitle{font-size:26px;font-weight:900;margin:2px 0 6px;color:#173a4d}
+  #homeConfirmText{font-size:16px;font-weight:700;color:#44687c;line-height:1.6;margin:0}
+  .card{background:#fff;border-radius:28px;box-shadow:0 18px 50px rgba(23,58,77,.35);
+    padding:24px 26px;max-width:520px;width:100%;max-height:calc(100dvh - 32px - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));overflow:auto;text-align:center}
+  .card h1{margin:4px 0 2px;font-size:34px;font-weight:900;color:#173a4d}
+  .card h1 .pink{color:#e5487c}
+  .card .sub{margin:0 0 14px;font-size:16px;font-weight:700;color:#5b7d8f}
+  .steps{display:flex;gap:10px;margin:14px 0}
+  .step{flex:1;background:#eef7fb;border-radius:18px;padding:12px 6px}
+  .step .ico{font-size:30px;line-height:1.2}
+  .step .t{font-size:16px;font-weight:900;margin-top:4px}
+  .step .d{font-size:13px;font-weight:700;color:#5b7d8f;line-height:1.45;margin-top:2px}
+  .bigBtn{display:block;width:100%;min-height:62px;border-radius:999px;margin-top:14px;
+    background:linear-gradient(180deg,#ff7fa8,#e5487c);color:#fff;font-size:24px;font-weight:900;
+    box-shadow:0 8px 20px rgba(229,72,124,.45);letter-spacing:2px}
+  .bigBtn:active{transform:scale(.98)}
+  .ghostBtn{display:block;width:100%;min-height:50px;border-radius:999px;margin-top:10px;
+    background:#eef7fb;color:#2c5a73;font-size:17px;font-weight:900}
+  .mascotRow{display:flex;justify-content:center}
+  #endEmoji{font-size:56px;line-height:1.15}
+  #endTitle{font-size:30px;font-weight:900;margin:2px 0}
+  #endText{font-size:17px;font-weight:700;color:#44687c;line-height:1.6;margin:6px 0 4px}
+  .ruleList{text-align:left;font-size:16px;font-weight:700;line-height:1.75;color:#2c4a5c;padding-left:22px;margin:10px 0}
+  .ruleList b{color:#e5487c}
+  .noteBox{text-align:left;background:#fff7e0;border-radius:16px;padding:12px 16px;
+    font-size:14.5px;font-weight:700;line-height:1.65;color:#6b5510;margin-top:12px}
+  .card h2{font-size:24px;font-weight:900;margin:2px 0 6px}
+  #endRecap{text-align:left;background:#eef7fb;border-radius:16px;padding:12px 18px;
+    font-size:15.5px;font-weight:700;line-height:1.8;color:#2c4a5c;margin-top:12px}
+  #endRecap b{color:#e5487c}
+
+  /* ---------- 選人倒數 / 攻擊橫幅 / 力道條 ---------- */
+  #chooseBar{position:fixed;left:50%;transform:translateX(-50%);z-index:11;pointer-events:none;
+    top:calc(208px + env(safe-area-inset-top,0px));width:min(400px,86vw);
+    background:rgba(255,255,255,.9);border-radius:999px;padding:6px 12px 8px;
+    box-shadow:0 6px 18px rgba(23,58,77,.25);text-align:center}
+  #chooseBar[hidden]{display:none}
+  #chooseLabel{font-size:14.5px;font-weight:900;color:#c2255c;line-height:1.25}
+  #chooseTrack{height:12px;border-radius:999px;background:#e3edf3;margin-top:4px;overflow:hidden}
+  #chooseFill{height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,#ffd93d,#ff8fb3)}
+  #chooseBar.urgent #chooseFill{background:linear-gradient(90deg,#e03131,#f2762e)}
+  /* 六人全碰後自動出現的攻擊/做球橫幅：貼在畫面下緣操作區、縮小半透明，
+     不擋點擊，也不遮住氣球的飛行路徑與落點 */
+  #attackBanner{position:fixed;left:50%;transform:translateX(-50%);z-index:14;
+    bottom:calc(148px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    pointer-events:none;text-align:center;max-width:min(92vw,520px);
+    background:linear-gradient(180deg,rgba(255,127,168,.94),rgba(229,72,124,.94));color:#fff;
+    border:3px solid rgba(255,255,255,.9);border-radius:999px;padding:9px 24px;
+    font-size:23px;font-weight:900;line-height:1.3;letter-spacing:1px;
+    box-shadow:0 10px 28px rgba(229,72,124,.45);animation:attackPop .35s ease-out}
+  #attackBanner[hidden]{display:none}
+  #attackBanner small{display:block;font-size:14.5px;font-weight:800;opacity:.95}
+  @keyframes attackPop{0%{transform:translateX(-50%) scale(.8);opacity:0}
+    100%{transform:translateX(-50%) scale(1);opacity:1}}
+  /* 次要的「繼續傳球」按鈕：小、不搶焦點，預設永遠是攻擊 */
+  #choiceBtns{position:fixed;left:50%;transform:translateX(-50%);z-index:12;
+    bottom:calc(234px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    display:flex;justify-content:center;width:min(460px,94vw);pointer-events:none}
+  #choiceBtns[hidden]{display:none}
+  #continuePassBtn{pointer-events:auto;min-height:46px;padding:8px 22px;border-radius:999px;
+    background:rgba(255,255,255,.92);color:#2c5a73;font-size:16px;font-weight:900;
+    border:3px solid #b9cfdb;box-shadow:0 5px 16px rgba(23,58,77,.25)}
+  #continuePassBtn:active{transform:scale(.96)}
+  #powerWrap{position:fixed;left:50%;transform:translateX(-50%);z-index:12;
+    bottom:calc(146px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    width:min(520px,92vw);background:rgba(255,255,255,.9);border-radius:22px;
+    padding:8px 14px 10px;box-shadow:0 10px 28px rgba(23,58,77,.32);text-align:center;touch-action:none}
+  #powerWrap[hidden]{display:none}
+  #powerLabel{font-size:18px;font-weight:900;color:#173a4d}
+  #powerTrack{position:relative;height:40px;border-radius:999px;margin-top:7px;overflow:hidden;
+    background:linear-gradient(90deg,#f4a261 0 38%,#12b76a 38% 80%,#e03131 80% 100%);
+    border:3px solid #fff;box-shadow:inset 0 0 0 2px rgba(23,58,77,.18)}
+  #powerFill{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.35)}
+  #powerNeedle{position:absolute;top:-2px;bottom:-2px;left:0;width:8px;margin-left:-4px;
+    background:#173a4d;border:2px solid #fff;border-radius:6px;box-shadow:0 2px 8px rgba(23,58,77,.5)}
+  .powerZones{display:flex;font-size:13px;font-weight:900;color:#5b7d8f;margin-top:4px}
+  .powerZones span:nth-child(1){width:38%;text-align:center}
+  .powerZones span:nth-child(2){width:42%;text-align:center;color:#087f5b}
+  .powerZones span:nth-child(3){width:20%;text-align:center;color:#c2255c}
+  #powerHint{font-size:13.5px;font-weight:800;color:#5b7d8f;margin-top:3px}
+  /* ---------- 難度選擇 ---------- */
+  .difficultyBox{margin-top:14px;background:#eef7fb;border-radius:20px;padding:12px}
+  .diffTitle{font-size:17px;font-weight:900;color:#173a4d;margin-bottom:8px}
+  .diffRow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .diffBtn{flex:1;min-height:64px;border-radius:16px;background:#fff;color:#2c5a73;
+    border:3px solid #d7e6ee;font-size:19px;font-weight:900;line-height:1.25;padding:7px 2px}
+  .diffBtn small{display:block;font-size:12px;font-weight:800;color:#5b7d8f}
+  .diffBtn.selected{border-color:#e5487c;background:#fff1f6;color:#c2255c;box-shadow:0 5px 14px rgba(229,72,124,.3)}
+  .diffBtn.selected small{color:#c2255c}
+  .diffDesc{margin:9px 2px 0;font-size:14.5px;font-weight:800;line-height:1.5;color:#44687c}
+  /* ---------- 專家級：做球路線 / 殺球方向與時機 ----------
+     運球階段沒有任何面板框（傳高好接、只點選下一位），畫面不擋來球；
+     做球/殺球面板縮小、半透明、貼近畫面下緣操作區。 */
+  .expertPanel{position:fixed;left:50%;transform:translateX(-50%);z-index:12;
+    bottom:calc(146px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    width:min(520px,94vw);background:rgba(255,255,255,.9);border-radius:22px;
+    padding:7px 10px 9px;box-shadow:0 10px 28px rgba(23,58,77,.32);text-align:center}
+  .expertPanel[hidden]{display:none}
+  .expertTitle{font-size:16px;font-weight:900;color:#173a4d;margin-bottom:5px}
+  .expertRow{display:flex;gap:8px}
+  .expertBtn{flex:1;min-height:50px;border-radius:16px;background:rgba(238,247,251,.92);color:#2c5a73;
+    border:3px solid #b9cfdb;font-size:18px;font-weight:900;line-height:1.2;padding:5px 2px}
+  .expertBtn small{display:block;font-size:12.5px;font-weight:800;color:#5b7d8f}
+  .expertBtn.selected{border-color:#e5487c;background:#fff1f6;color:#c2255c;box-shadow:0 5px 14px rgba(229,72,124,.3)}
+  .expertBtn.selected small{color:#c2255c}
+  .expertBtn:active{transform:scale(.97)}
+  #spikeStartBtn{flex:1.25;background:linear-gradient(180deg,#ff7fa8,#e5487c);color:#fff;border-color:#fff}
+  #spikeStartBtn small{color:#fff}
+  #timingWrap{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:13;
+    width:190px;height:190px;pointer-events:none;text-align:center}
+  #timingWrap[hidden]{display:none}
+  #timingTarget{position:absolute;left:50%;top:42%;width:104px;height:104px;border-radius:50%;
+    border:6px solid rgba(18,183,106,.95);transform:translate(-50%,-50%);
+    box-shadow:0 0 0 4px rgba(255,255,255,.85),0 0 24px rgba(18,183,106,.55)}
+  #timingRing{position:absolute;left:50%;top:42%;width:104px;height:104px;border-radius:50%;
+    border:7px solid rgba(229,72,124,.95);transform:translate(-50%,-50%) scale(1.8);
+    box-shadow:0 0 0 3px rgba(255,255,255,.8)}
+  #timingLabel{position:absolute;left:50%;bottom:0;transform:translateX(-50%);white-space:nowrap;
+    background:rgba(255,255,255,.9);color:#c2255c;border-radius:999px;padding:4px 14px;
+    font-size:16px;font-weight:900;box-shadow:0 6px 18px rgba(23,58,77,.28)}
+  #errBox{position:fixed;left:12px;right:12px;bottom:12px;z-index:99;background:#b42318;color:#fff;
+    border-radius:14px;padding:12px 16px;font-size:14px;font-weight:700;display:none;white-space:pre-wrap}
+
+  @media (max-width:640px){
+    #hudRow{flex-wrap:wrap}
+    #scorePanel{min-width:0;max-width:64vw;padding:5px 10px;display:flex;flex-direction:column;align-items:flex-start;gap:0}
+    #matchLabel{font-size:10.5px}
+    #matchScore{font-size:15px}
+    #matchScore b{font-size:21px}
+    #serveLine{font-size:11px}
+    #nextServeLine{font-size:10px}
+    #phaseLabel{font-size:11px;padding:1px 8px;margin:2px 0 1px}
+    #touchCount{font-size:14px;white-space:nowrap}
+    #btnCol{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;gap:5px;margin-left:auto;max-width:196px}
+    .hudBtn{min-width:40px;min-height:40px;font-size:12px;padding:4px 3px;border-radius:11px}
+    #homeBtn{flex:0 0 88px;min-height:42px;font-size:14px;padding:4px 6px;border-radius:12px}
+    #avatars{order:3;width:100%;justify-content:center;gap:4px;padding:5px 6px;margin-top:6px}
+    .avatar{width:46px}
+    .avatar .face{width:36px;height:36px;font-size:15px;border-width:2px}
+    .avatar .name{font-size:10.5px}
+    #hint{top:calc(196px + env(safe-area-inset-top,0px));padding-right:16px;max-width:94vw}
+    #hintText{font-size:15.5px}
+    #chooseBar{top:calc(254px + env(safe-area-inset-top,0px))}
+    #choiceBtns{bottom:calc(208px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    #attackBanner{font-size:18px;padding:8px 16px;bottom:calc(136px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    #attackBanner small{font-size:12.5px}
+    #continuePassBtn{font-size:15px;min-height:44px}
+    #powerWrap{bottom:calc(136px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    .expertPanel{bottom:calc(136px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));padding:7px 8px 8px}
+    .expertTitle{font-size:14.5px}
+    .expertBtn{min-height:48px;font-size:16px}
+    .expertBtn small{font-size:11.5px}
+    #timingWrap{width:160px;height:160px;top:42%}
+    #timingTarget,#timingRing{width:88px;height:88px}
+    #timingLabel{font-size:15px}
+    .diffRow{grid-template-columns:repeat(2,1fr)}
+    button.avatar{min-height:66px}
+    .diffBtn{min-height:58px;font-size:17px}
+    #joyBase{width:112px;height:112px}
+    #hitBtn{width:104px;height:104px;font-size:26px}
+    .card{padding:16px 18px}
+    .card h1{font-size:26px}
+    .card .sub{font-size:14.5px;margin-bottom:8px}
+    .mascotRow svg{width:58px;height:66px}
+    .steps{gap:7px;margin:10px 0}
+    .step{padding:9px 4px}
+    .step .ico{font-size:24px}
+    .step .t{font-size:14px}
+    .step .d{font-size:12px}
+    .bigBtn{min-height:56px;font-size:21px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .avatar.next .face,#hitBtn.ready,.avatar.attackCandidate,#attackBanner{animation:none}
+  }
+  @media (max-height:780px){
+    .card{padding:12px 16px}
+    .mascotRow svg{width:44px;height:50px}
+    .card h1{font-size:24px}
+    .card .sub{font-size:13.5px;line-height:1.45;margin-bottom:4px}
+    .steps{margin:7px 0}
+    .step{padding:7px 4px}
+    .step .ico{font-size:20px}
+    .step .t{font-size:13px}
+    .step .d{font-size:11.5px;line-height:1.35}
+    .difficultyBox{margin-top:8px;padding:8px}
+    .diffTitle{font-size:15px;margin-bottom:5px}
+    .diffBtn{min-height:48px;font-size:16px}
+    .diffDesc{font-size:13px;line-height:1.4;margin-top:6px}
+    .bigBtn{min-height:50px;font-size:20px;margin-top:10px}
+    .ghostBtn{min-height:44px;font-size:15px;margin-top:8px}
+    #endEmoji{font-size:36px}
+    #endRecap{font-size:13.5px;line-height:1.6;padding:9px 14px;margin-top:8px}
+  }
+</style>
+</head>
+<body>
+<div id="scene" aria-label="氣球排球 3D 球場"></div>
+
+<div id="hud">
+  <div id="hudRow">
+    <div class="panel" id="scorePanel">
+      <div id="matchLabel">🏐 小比賽・先得 5 分</div>
+      <div id="matchScore"><span class="ours">我方 <b id="scoreOurs">0</b></span><span class="colon">:</span><span class="theirs"><b id="scoreTheirs">0</b> 對方</span></div>
+      <div id="serveLine">🎈 <b id="serveSide">對方1號大山發球</b></div>
+      <div id="nextServeLine">下一位：<span id="nextServe">我方1號大樹</span></div>
+      <div id="phaseLabel">準備開始</div>
+      <div id="touchCount">我方觸球 0<small> / 10</small></div>
+    </div>
+    <div class="panel" id="avatars" aria-label="隊友觸球狀態"></div>
+    <div id="btnCol">
+      <button class="hudBtn" id="homeBtn" type="button" aria-label="結束比賽回首頁">🏠 回首頁</button>
+      <button class="hudBtn" id="viewBtn" type="button">俯視</button>
+      <button class="hudBtn" id="slowBtn" type="button">慢速</button>
+      <button class="hudBtn" id="muteBtn" type="button">靜音</button>
+      <button class="hudBtn" id="ruleBtn" type="button">規則</button>
+    </div>
+  </div>
+</div>
+
+<div id="hint" role="status" aria-live="polite">
+  <svg width="46" height="52" viewBox="0 0 46 52" aria-hidden="true">
+    <ellipse cx="23" cy="21" rx="19" ry="20" fill="#ff8fb3"/>
+    <ellipse cx="16" cy="13" rx="6" ry="8" fill="#ffc2d6"/>
+    <circle cx="17" cy="20" r="2.4" fill="#173a4d"/><circle cx="29" cy="20" r="2.4" fill="#173a4d"/>
+    <path d="M18 27 Q23 31 28 27" stroke="#173a4d" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <circle cx="11.5" cy="25" r="3" fill="#ff6b9d" opacity=".65"/><circle cx="34.5" cy="25" r="3" fill="#ff6b9d" opacity=".65"/>
+    <path d="M20 41 L26 41 L23 46 Z" fill="#e5487c"/>
+    <path d="M23 46 q-3 3 0 6" stroke="#e5487c" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </svg>
+  <div id="hintText">我是風寶！小比賽先得 5 分，一起來玩吧！</div>
+</div>
+
+<div id="pointBanner" hidden role="status" aria-live="polite">
+  <div id="pointTitle">我方得分！</div>
+  <div id="pointReason"></div>
+</div>
+
+<div id="chooseBar" hidden role="status" aria-live="polite">
+  <div id="chooseLabel">⏰ 快點選下一位接球的人！</div>
+  <div id="chooseTrack"><div id="chooseFill"></div></div>
+</div>
+
+<div id="attackBanner" hidden role="status" aria-live="polite"><span id="attackBannerTitle">🏐 六人全碰到了！點選攻擊者打過網</span><small id="attackBannerSub">點上方跳動的頭像，或按數字鍵 1–6</small></div>
+
+<div id="choiceBtns" hidden>
+  <button id="continuePassBtn" type="button">↩ 繼續傳球（多傳一球找機會）</button>
+</div>
+
+<div id="powerWrap" hidden aria-label="力道條">
+  <div id="powerLabel">👆 指標擺動中，點一下「擊球」決定力道！</div>
+  <div id="powerTrack"><div id="powerFill"></div><div id="powerNeedle"></div></div>
+  <div class="powerZones"><span>太小・碰網</span><span>剛剛好</span><span>太大・出界</span></div>
+  <div id="powerHint">慢慢來，氣球會停下來等你，不會落地喔</div>
+</div>
+
+<div class="expertPanel" id="routePanel" hidden aria-label="做球攻擊路線">
+  <div class="expertTitle" id="routeTitle">🤲 做球！選擇攻擊路線（看對方防守空檔）</div>
+  <div class="expertRow">
+    <button class="expertBtn routeBtn" type="button" data-lane="-1">⬅️ 左路<small>打向左邊空檔</small></button>
+    <button class="expertBtn routeBtn" type="button" data-lane="0">⬆️ 中路<small>打向中間空檔</small></button>
+    <button class="expertBtn routeBtn" type="button" data-lane="1">➡️ 右路<small>打向右邊空檔</small></button>
+  </div>
+</div>
+
+<div class="expertPanel" id="directionPanel" hidden aria-label="殺球方向">
+  <div class="expertTitle" id="directionTitle">🎯 先調殺球方向，不用趕</div>
+  <div class="expertRow">
+    <button class="expertBtn dirBtn" type="button" data-lane="-1">⬅️ 左</button>
+    <button class="expertBtn dirBtn" type="button" data-lane="0">⬆️ 中</button>
+    <button class="expertBtn dirBtn" type="button" data-lane="1">➡️ 右</button>
+    <button class="expertBtn" id="spikeStartBtn" type="button">落球殺球<small>再點一下抓時機</small></button>
+  </div>
+</div>
+
+<div id="timingWrap" hidden aria-hidden="true">
+  <div id="timingTarget"></div><div id="timingRing"></div>
+  <div id="timingLabel">粉紅圈碰到綠圈時點「擊球」！</div>
+</div>
+
+<div id="controls">
+  <div id="joyBase" aria-label="移動搖桿"><div id="joyKnob">移動</div></div>
+  <div id="keyHint">方向鍵移動　空白鍵擊球　數字鍵 1–6 選人　←/→ 調殺球方向</div>
+  <button id="hitBtn" type="button">擊球</button>
+</div>
+
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <div class="mascotRow">
+      <svg width="86" height="98" viewBox="0 0 46 52" aria-hidden="true">
+        <ellipse cx="23" cy="21" rx="19" ry="20" fill="#ff8fb3"/>
+        <ellipse cx="16" cy="13" rx="6" ry="8" fill="#ffc2d6"/>
+        <circle cx="17" cy="20" r="2.4" fill="#173a4d"/><circle cx="29" cy="20" r="2.4" fill="#173a4d"/>
+        <path d="M18 27 Q23 31 28 27" stroke="#173a4d" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <circle cx="11.5" cy="25" r="3" fill="#ff6b9d" opacity=".65"/><circle cx="34.5" cy="25" r="3" fill="#ff6b9d" opacity=".65"/>
+        <path d="M20 41 L26 41 L23 46 Z" fill="#e5487c"/>
+        <path d="M23 46 q-3 3 0 6" stroke="#e5487c" stroke-width="2" fill="none" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <h1>氣球<span class="pink">排球</span>小比賽</h1>
+    <p class="sub">我是風寶！<b>先得 5 分</b>就獲勝，你是<b>藍色背心 2 號</b>小安<br>雙方依<b>1→6號</b>輪流發球，每得一分換邊：對方1號→我方1號→對方2號→我方2號（你）…<br>專家級再學比賽常見的<b>運球（傳高、好接）→做球→殺球</b></p>
+    <div class="steps">
+      <div class="step"><div class="ico">🎈</div><div class="t">1. 1→6輪流發球</div><div class="d">站2.5m線後發球<br>輪椅不受限・第二次機會</div></div>
+      <div class="step"><div class="ico">👥</div><div class="t">2. 六人接力</div><div class="d">全員都要碰到球<br>10 次內打回去</div></div>
+      <div class="step"><div class="ico">🏆</div><div class="t">3. 先得 5 分</div><div class="d">球落地或出界<br>就有人得分</div></div>
+    </div>
+    <div class="difficultyBox" aria-label="選擇難度">
+      <div class="diffTitle">選擇難度</div>
+      <div class="diffRow">
+        <button class="diffBtn selected" type="button" data-diff="easy">🌱 初級<small>隊友自動接力</small></button>
+        <button class="diffBtn" type="button" data-diff="medium">🎯 中級<small>選人跑去落點</small></button>
+        <button class="diffBtn" type="button" data-diff="hard">💪 進階<small>選人＋點力道攻擊</small></button>
+        <button class="diffBtn" type="button" data-diff="expert">🏆 專家<small>運球・做球・殺球</small></button>
+      </div>
+      <p class="diffDesc" id="startDiffDesc">初級：你移動接球、按擊球，隊友會自動接力並打回去。</p>
+    </div>
+    <button class="bigBtn" id="startBtn" type="button">開始比賽 ▶</button>
+    <button class="ghostBtn" id="startRuleBtn" type="button">📖 先看規則小卡</button>
+  </div>
+</div>
+
+<div class="overlay" id="endOverlay" hidden>
+  <div class="card">
+    <div id="endEmoji">🏆</div>
+    <div id="endTitle">我方獲勝！</div>
+    <p id="endText"></p>
+    <div id="endRecap">
+      🎓 你學到的規則：<br>
+      ・雙方依<b>1→6號輪流發球</b>，得分後換邊；站在<b>2.5公尺線後</b>，<b>輪椅選手不受限</b><br>
+      ・發球要<b>拋球後再擊出</b>，失誤有<b>第二次機會</b><br>
+      ・接球方<b>六個人都要碰到球</b>才能打回去<br>
+      ・要在<b>觸球 10 次以內</b>回擊，不能連續碰球<br>
+      ・選定接球員後，他要<b>移動到落點圈接球</b>，球不會突然出現在他頭上<br>
+      ・專家級：<b>運球</b>傳得高、讓隊友好接，<b>做球</b>選路線、<b>殺球</b>抓時機打空檔
+    </div>
+    <div class="difficultyBox" aria-label="換難度再打一場">
+      <div class="diffTitle">換個難度再打一場？</div>
+      <div class="diffRow">
+        <button class="diffBtn selected" type="button" data-diff="easy">🌱 初級<small>隊友自動接力</small></button>
+        <button class="diffBtn" type="button" data-diff="medium">🎯 中級<small>選人跑去落點</small></button>
+        <button class="diffBtn" type="button" data-diff="hard">💪 進階<small>選人＋點力道攻擊</small></button>
+        <button class="diffBtn" type="button" data-diff="expert">🏆 專家<small>運球・做球・殺球</small></button>
+      </div>
+      <p class="diffDesc" id="endDiffDesc">初級：你移動接球、按擊球，隊友會自動接力並打回去。</p>
+    </div>
+    <button class="bigBtn" id="againBtn" type="button">再打一場 ▶</button>
+    <button class="ghostBtn" id="endHomeBtn" type="button">🏠 回首頁（換其他模式）</button>
+    <button class="ghostBtn" id="endRuleBtn" type="button">📖 規則小卡</button>
+  </div>
+</div>
+
+<div class="overlay" id="ruleOverlay" hidden>
+  <div class="card">
+    <h2>📖 風寶規則小卡</h2>
+    <ul class="ruleList">
+      <li>比賽在<b>室內體育館</b>的<b>羽球場</b>進行，每隊 <b>6 人</b>，使用<b>羽毛球網，網高 1.55 公尺</b>，網面下方留有空間，不會貼到地面。</li>
+      <li>雙方穿<b>號碼背心 1–6 號</b>（我方藍色、對方紅色）；每隊<b>前排兩側是輪椅選手（1 號與 6 號）</b>，前排中間與後排三人為站立選手。你是藍色背心 <b>2 號</b>，站在後排中間。</li>
+      <li>球是直徑約 <b>40 公分</b>的粉紅大氣球，<b>內藏兩顆鈴鐺</b>，飛的時候會叮鈴叮鈴響。</li>
+      <li>雙方依<b>背號 1→2→3→4→5→6 輪流發球</b>，6 號之後回到 1 號；<b>有一邊得分後，換邊發球</b>。例如對方1號→我方1號→對方2號→我方2號（你）→對方3號……輪到我方其他號碼時，由該隊友發球。</li>
+      <li>發球者站在距網 <b>2.5 公尺發球線後方</b>發球，<b>輪椅選手不受此限</b>，可以在線前較靠近球網的位置發球。發球必須<b>將球拋至上方再擊球</b>；發球失誤還有<b>第二次機會</b>，兩次都失誤，對方得分，下一分換邊並由該隊下一位號碼接續發球。</li>
+      <li><b>另一方接球</b>後，適用「<b>6–10 規則</b>」：<b>六名隊員都要各觸球一次</b>，才能回擊過網；還有人沒碰到就打回去，是犯規。</li>
+      <li>接球方必須在<b>觸球 10 次以內</b>把球打到對方場地；同一個人<b>不能連續觸球</b>，每人最多碰 <b>2 次</b>。</li>
+      <li>球<b>落地在界內</b>、<b>回擊出界</b>，對方就得分。</li>
+      <li>正式比賽 <b>15 分鐘</b>，先得 <b>15 分</b>獲勝。</li>
+    </ul>
+    <div class="noteBox">
+      🌏 氣球排球 1989 年起源於日本北九州市，源於身心障礙者希望能與非身心障礙者一起運動的心願——所以大家一起碰球，就是這項運動最重要的精神！<br><br>
+      🎮 四種難度：<b>初級</b>隊友自動接力，每次傳球落點圈先出現，接球的隊友自己跑（輪椅推）到落點接球；<b>中級</b>每次觸球後氣球飄向落點圈，你自己點選下一位接球的人（點頭像、點場上球員或按數字鍵 1–6），他會移動到落點接球，球不會突然出現在他頭上。選到自己（2 號）時，自己移動到落點圈按擊球。太慢沒選、選太晚或選離落點太遠的人來不及趕到、選到剛碰過的人（連續觸球）或已碰 2 次的人，都會失分；氣球滯空會依接球者距離自動拉長，選得及時就接得到。<b>六人全碰後會自動進入攻擊</b>，點選攻擊者，他移動到落點接球後打過網；<b>進階</b>一樣自己選人，攻擊者就位後氣球停在他前方等你，<b>點一下擊球</b>決定力道（綠色區剛剛好，太小碰網、太大出界），太久沒點風寶會幫你打過去。想多傳一球找機會，攻擊時按下方小小的「繼續傳球」即可，傳完會自動回到攻擊。進階發球同樣點一下決定力道。<br><br>
+      🏆 <b>專家級「運球—做球—殺球」</b>：這是真實比賽常見的進攻模式。<b>運球</b>時六人傳球讓全員觸球，重點是<b>把球傳得高、慢慢飄向落點圈，讓隊友好接球</b>；你點選下一位接球的人，他自己跑（輪椅球員推輪椅）到落點接球，選人時間很寬裕；六人全碰後自動<b>做球</b>，先點選做球員，他移動到落點接球後，再選左／中／右攻擊路線，做球員把球做高送到網前，攻擊者移動到 2.5 公尺線後就位；最後<b>殺球</b>先調方向（不倒數），再按「落球殺球」，氣球落下時看粉紅時機圈碰到綠圈、力道指標在綠區，點一下出手。殺向空檔容易得分，打向防守球員可能被接起，太早／太晚或力道不對會碰網或出界。做球與殺球都計入 10 次與每人 2 次限制；觸球數不夠完成做球＋殺球時，會改為直接回擊保底。每個階段一次只做一個決定；做球／殺球階段太久沒操作風寶會幫忙，但運球選人選太晚、或選離落點太遠的人，仍可能來不及趕到落點而落地失分。<br><br>
+      🎮 這個小比賽是教學簡化版：<b>先得 5 分</b>獲勝、雙方<b>依 1–6 號輪流發球，得分後換邊</b>，讓你練習發球和接球。正式比賽是 15 分鐘、先得 15 分；進階犯規先不在遊戲裡判罰。
+    </div>
+    <button class="bigBtn" id="ruleCloseBtn" type="button">知道了！</button>
+  </div>
+</div>
+
+<div class="overlay" id="homeConfirmOverlay" hidden role="alertdialog" aria-modal="true" aria-labelledby="homeConfirmTitle">
+  <div class="card">
+    <div id="homeConfirmTitle">🏠 結束這場比賽回首頁嗎？</div>
+    <p id="homeConfirmText">目前比分會清除，回到開始頁重新選難度。</p>
+    <button class="bigBtn" id="homeConfirmBtn" type="button">確認回首頁</button>
+    <button class="ghostBtn" id="homeCancelBtn" type="button">取消，繼續比賽</button>
+  </div>
+</div>
+
+<div id="errBox"></div>
+<script src="assets/three.min.js"></script>
+<script>
+(function(){
+"use strict";
+var errBox=document.getElementById('errBox');
+window.addEventListener('error',function(e){
+  errBox.style.display='block';
+  errBox.textContent='哎呀，畫面出了點問題：'+(e.message||'未知錯誤');
+});
+
+/* ================= 基本設定 ================= */
+var COURT_W=6.1, COURT_L=13.4, NET_H=1.55;
+var NET_MESH_H=0.76, NET_BOTTOM=NET_H-NET_MESH_H;   /* 羽毛球網：網面高0.76m，下緣離地0.79m */
+var slowMode=false, muted=false, topView=false, paused=false, timeScale=1;
+
+function $(id){return document.getElementById(id);}
+var hintText=$('hintText');
+function setHint(html){hintText.innerHTML=html;}
+
+/* ================= 音效：氣球內兩顆鈴鐺（物理感合成） =================
+   每顆鈴鐺以模態合成：多個非諧和泛音（inharmonic partials）各自快速衰減，
+   高泛音衰減更快，再加極短的帶通噪聲敲擊聲，模擬小金屬鈴鐺被撞擊的聲音；
+   氣球橡膠皮會悶住高頻，所以整體經過低通，音量保守偏小。
+   兩顆鈴鐺音高不同、觸發時間與音量隨機微差；另加一點室內殘響。 */
+var audioCtx=null, masterGain=null, noiseBuf=null;
+function ensureAudio(){
+  if(!audioCtx){
+    try{
+      audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+      var comp=audioCtx.createDynamicsCompressor();
+      comp.threshold.value=-22;comp.ratio.value=5;comp.attack.value=0.004;comp.release.value=0.18;
+      comp.connect(audioCtx.destination);
+      masterGain=audioCtx.createGain();masterGain.gain.value=0.55;   /* 整體音量保守 */
+      var muffle=audioCtx.createBiquadFilter();                      /* 橡膠皮悶住高頻 */
+      muffle.type='lowpass';muffle.frequency.value=5600;muffle.Q.value=0.4;
+      masterGain.connect(muffle);muffle.connect(comp);
+      /* 簡單室內殘響：指數衰減噪聲脈衝的 convolver，濕聲很輕 */
+      try{
+        var irLen=Math.floor(audioCtx.sampleRate*1.25);
+        var ir=audioCtx.createBuffer(2,irLen,audioCtx.sampleRate);
+        for(var ch=0;ch<2;ch++){
+          var id=ir.getChannelData(ch);
+          for(var i=0;i<irLen;i++){
+            var tt=i/irLen;
+            id[i]=(Math.random()*2-1)*Math.pow(1-tt,2.9)*0.5;
+          }
+        }
+        var verb=audioCtx.createConvolver();verb.buffer=ir;
+        var wet=audioCtx.createGain();wet.gain.value=0.16;
+        var verbLP=audioCtx.createBiquadFilter();
+        verbLP.type='lowpass';verbLP.frequency.value=3400;
+        masterGain.connect(verb);verb.connect(verbLP);verbLP.connect(wet);wet.connect(comp);
+      }catch(e2){}
+      noiseBuf=audioCtx.createBuffer(1,audioCtx.sampleRate*0.08,audioCtx.sampleRate);
+      var d=noiseBuf.getChannelData(0);
+      for(var j=0;j<d.length;j++)d[j]=(Math.random()*2-1)*(1-j/d.length);
+    }catch(e){}
+  }
+  if(audioCtx&&audioCtx.state==='suspended'){audioCtx.resume();}
+}
+function clamp01(v){return Math.max(0,Math.min(1,v));}
+/* 一顆鈴鐺：非諧和泛音列 + 敲擊噪聲 */
+var BELL_PARTIALS=[   /* [頻率比, 音量, 衰減秒數] 高泛音衰減更快 */
+  [1.000,1.00,0.40],[1.483,0.55,0.28],[2.087,0.38,0.20],
+  [2.940,0.24,0.14],[4.160,0.13,0.09],[5.430,0.07,0.055]
+];
+function singleBell(freq,delay,vol,pan){
+  if(muted||!audioCtx||!masterGain||vol<=0.0005)return;
+  var t=audioCtx.currentTime+(delay||0);
+  var out=masterGain;
+  if(audioCtx.createStereoPanner){
+    var pn=audioCtx.createStereoPanner();pn.pan.value=pan||0;pn.connect(masterGain);out=pn;
+  }
+  var durScale=0.8+Math.random()*0.5;               /* 每次衰減長度略不同 */
+  var attack=0.002+Math.random()*0.004;             /* 極短但不生硬的起音 */
+  BELL_PARTIALS.forEach(function(pr){
+    var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type='sine';
+    var f=freq*pr[0]*(1+(Math.random()-0.5)*0.006); /* 泛音頻率隨機微差 */
+    o.frequency.setValueAtTime(f,t);
+    o.frequency.exponentialRampToValueAtTime(f*0.997,t+pr[2]*durScale); /* 微微下滑 */
+    var peak=Math.max(0.0002,vol*pr[1]);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.linearRampToValueAtTime(peak,t+attack);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+attack+pr[2]*durScale);
+    o.connect(g);g.connect(out);
+    o.start(t);o.stop(t+attack+pr[2]*durScale+0.05);
+  });
+  /* 金屬敲擊的細小噪聲「喀」 */
+  var src=audioCtx.createBufferSource();src.buffer=noiseBuf;
+  var bp=audioCtx.createBiquadFilter();bp.type='bandpass';
+  bp.frequency.value=freq*(1.25+Math.random()*0.4);bp.Q.value=1.1;
+  var ng=audioCtx.createGain();
+  ng.gain.setValueAtTime(0.0001,t);
+  ng.gain.linearRampToValueAtTime(vol*0.4,t+0.002);
+  ng.gain.exponentialRampToValueAtTime(0.0001,t+0.02+Math.random()*0.012);
+  src.connect(bp);bp.connect(ng);ng.connect(out);
+  src.start(t);src.stop(t+0.05);
+}
+/* 觸球瞬間：兩顆鈴鐺先後互撞，柔和不刺耳 */
+function twoBells(intensity,delay){
+  if(muted||!audioCtx)return;
+  var v=0.052*(intensity||1), d=delay||0;
+  var base=2280*(0.94+Math.random()*0.12);          /* 第一顆鈴鐺 */
+  var other=base*(1.22+Math.random()*0.14);         /* 第二顆：音高明顯不同 */
+  var gap=0.045+Math.random()*0.07;                 /* 錯開 45–115 毫秒 */
+  var pan=(Math.random()-0.5)*0.45;
+  var ratio=0.7+Math.random()*0.35;                 /* 兩顆音量比例隨機 */
+  if(Math.random()<0.5){var tmp=base;base=other;other=tmp;}
+  singleBell(base,d,v,pan);
+  singleBell(other,d+gap,v*ratio,-pan);
+  if(Math.random()<0.35){                           /* 鈴鐺彈跳再輕碰一次 */
+    singleBell(base*(0.95+Math.random()*0.09),d+gap+0.07+Math.random()*0.09,v*0.24,pan*0.5);
+  }
+  /* 氣球橡膠皮被拍的極輕摩擦聲 */
+  var t=audioCtx.currentTime+d;
+  var src=audioCtx.createBufferSource();src.buffer=noiseBuf;
+  var bp=audioCtx.createBiquadFilter();bp.type='bandpass';bp.Q.value=2.2;
+  bp.frequency.setValueAtTime(850+Math.random()*250,t);
+  bp.frequency.exponentialRampToValueAtTime(1350+Math.random()*300,t+0.07);
+  var g=audioCtx.createGain();
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.linearRampToValueAtTime(v*0.16,t+0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+0.09);
+  src.connect(bp);bp.connect(g);g.connect(masterGain);
+  src.start(t);src.stop(t+0.12);
+}
+/* 飛行中滾動鈴聲：不規則、稀疏、輕微，強弱隨氣球速度變化 */
+function jingleRoll(speedFactor){
+  if(muted||!audioCtx)return;
+  var sf=clamp01(speedFactor==null?0.4:speedFactor);
+  var v=0.007+0.02*sf;                              /* 飄得慢就幾乎聽不到 */
+  var base=2350+Math.random()*950;
+  var pan=(Math.random()-0.5)*0.5;
+  singleBell(base,0,v,pan);
+  if(Math.random()<0.45){                           /* 有時第二顆跟著輕碰 */
+    singleBell(base*(1.2+Math.random()*0.18),0.05+Math.random()*0.09,v*0.7,-pan);
+  }
+}
+function thud(){
+  if(muted||!audioCtx||!masterGain)return;
+  var t=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  var lp=audioCtx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;
+  o.type='sine';o.frequency.setValueAtTime(125,t);
+  o.frequency.exponentialRampToValueAtTime(62,t+0.2);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.linearRampToValueAtTime(0.07,t+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+0.24);
+  o.connect(g);g.connect(lp);lp.connect(masterGain);o.start(t);o.stop(t+0.26);
+  var src=audioCtx.createBufferSource();src.buffer=noiseBuf;
+  var ng=audioCtx.createGain();
+  ng.gain.setValueAtTime(0.02,t);
+  ng.gain.exponentialRampToValueAtTime(0.0001,t+0.09);
+  src.connect(ng);ng.connect(lp);src.start(t);src.stop(t+0.1);
+}
+function cheer(){
+  twoBells(0.8,0);twoBells(0.65,0.21+Math.random()*0.08);twoBells(0.55,0.45+Math.random()*0.1);
+}
+
+/* ================= Three.js 場景 ================= */
+var container=$('scene');
+var renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setClearColor(0x000000,0);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.12;
+container.appendChild(renderer.domElement);
+
+var scene=new THREE.Scene();
+scene.background=null;   /* 柔和素色漸層背景（CSS），不畫牆面與燈具 */
+scene.fog=new THREE.Fog(0xf3e2c2,38,78);
+
+var camera=new THREE.PerspectiveCamera(50,1,0.1,120);
+camera.position.set(4.0,8.8,14.8);
+
+scene.add(new THREE.HemisphereLight(0xfff6e6,0xc9a87c,1.2));   /* 室內柔和照明 */
+var sun=new THREE.DirectionalLight(0xfff0d6,1.75);
+sun.position.set(-7,13,-5);
+sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-11;sun.shadow.camera.right=11;
+sun.shadow.camera.top=12;sun.shadow.camera.bottom=-12;
+sun.shadow.camera.far=40;
+scene.add(sun);
+var fill=new THREE.DirectionalLight(0xfff6e6,0.65);
+fill.position.set(8,7,10);scene.add(fill);
+
+function mat(color,rough){return new THREE.MeshStandardMaterial({color:color,roughness:rough==null?0.75:rough,metalness:0});}
+function shadowed(m){m.castShadow=true;m.receiveShadow=true;return m;}
+
+/* ---- 室內木地板與運動地墊球場 ---- */
+function woodTexture(){
+  var cv=document.createElement('canvas');cv.width=512;cv.height=512;
+  var cx=cv.getContext('2d');
+  var tones=['#dcb078','#d6a96c','#e2b982','#d2a265'];
+  for(var row=0;row<8;row++){
+    cx.fillStyle=tones[row%4];cx.fillRect(0,row*64,512,64);
+    cx.strokeStyle='rgba(150,100,50,0.35)';cx.lineWidth=2;
+    cx.beginPath();cx.moveTo(0,row*64);cx.lineTo(512,row*64);cx.stroke();
+    cx.strokeStyle='rgba(170,120,60,0.18)';cx.lineWidth=1;
+    for(var gLine=0;gLine<5;gLine++){
+      var gy=row*64+8+gLine*12+((row*37+gLine*13)%7);
+      cx.beginPath();cx.moveTo(0,gy);
+      cx.bezierCurveTo(140,gy+3,360,gy-3,512,gy+2);cx.stroke();
+    }
+    var joint=((row*173)%512);
+    cx.strokeStyle='rgba(150,100,50,0.4)';cx.lineWidth=2;
+    cx.beginPath();cx.moveTo(joint,row*64);cx.lineTo(joint,row*64+64);cx.stroke();
+  }
+  var tex=new THREE.CanvasTexture(cv);
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(12,15);
+  tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
+  return tex;
+}
+var gymFloor=new THREE.Mesh(new THREE.PlaneGeometry(48,58),
+  new THREE.MeshStandardMaterial({map:woodTexture(),roughness:0.55,metalness:0}));
+gymFloor.rotation.x=-Math.PI/2;gymFloor.position.set(0,-0.02,1);
+gymFloor.receiveShadow=true;scene.add(gymFloor);
+
+var court=new THREE.Mesh(new THREE.BoxGeometry(COURT_W+2.6,0.06,COURT_L+2.6),mat(0x2b7f9e,0.85));
+court.position.y=0.03;court.receiveShadow=true;scene.add(court);
+var inner=new THREE.Mesh(new THREE.BoxGeometry(COURT_W,0.065,COURT_L),mat(0x35a7b8,0.85));
+inner.position.y=0.035;inner.receiveShadow=true;scene.add(inner);
+
+function line(w,l,x,z){
+  var m=new THREE.Mesh(new THREE.BoxGeometry(w,0.02,l),mat(0xffffff,0.6));
+  m.position.set(x,0.075,z);m.receiveShadow=true;scene.add(m);return m;
+}
+line(COURT_W,0.09,0, COURT_L/2); line(COURT_W,0.09,0,-COURT_L/2);
+line(0.09,COURT_L,-COURT_W/2,0); line(0.09,COURT_L, COURT_W/2,0);
+/* 2.5 公尺發球線（攻擊線）：距網 2.5m，兩側各一條黃線，地面不標任何文字。
+   線段長度收在場地內：兩端正好接到左右邊線的內緣（邊線寬0.09），
+   不超出邊線外的地墊。一般發球者站在線後方，輪椅選手不受限、可站在線前。 */
+(function(){
+  var s1=line(COURT_W-0.09,0.12,0,2.5),s2=line(COURT_W-0.09,0.12,0,-2.5);
+  s1.material=mat(0xf2c94c,0.55);s2.material=mat(0xf2c94c,0.55);
+})();
+line(0.06,COURT_L,0,0).visible=false;
+
+/* ---- 羽毛球網：網頂1.55m、白色網頂布帶、細網目，網面高0.76m，
+        下緣離地0.79m，下方留有明顯空間可看穿到對面地板，絕不貼地 ---- */
+(function buildNet(){
+  var netW=COURT_W+0.9;
+  var postH=NET_H+0.05;   /* 球柱與網頂齊平略高 */
+  var postGeo=new THREE.CylinderGeometry(0.04,0.04,postH,14);
+  [-1,1].forEach(function(s){
+    var p=shadowed(new THREE.Mesh(postGeo,mat(0x2c5a73,0.4)));
+    p.position.set(s*(COURT_W/2+0.45),postH/2,0);scene.add(p);
+    var cap=new THREE.Mesh(new THREE.SphereGeometry(0.06,16,12),mat(0xffd93d,0.5));
+    cap.position.set(s*(COURT_W/2+0.45),postH+0.02,0);scene.add(cap);
+    /* 網面兩側收邊繩 */
+    var sideCord=new THREE.Mesh(new THREE.BoxGeometry(0.025,NET_MESH_H,0.025),mat(0xffffff,0.6));
+    sideCord.position.set(s*netW/2,NET_BOTTOM+NET_MESH_H/2,0);scene.add(sideCord);
+  });
+  var cv=document.createElement('canvas');cv.width=512;cv.height=128;
+  var cx=cv.getContext('2d');
+  cx.clearRect(0,0,512,128);
+  cx.strokeStyle='rgba(38,58,68,0.88)';cx.lineWidth=1.6;
+  for(var x=0;x<=512;x+=10){cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,128);cx.stroke();}
+  for(var y=0;y<=128;y+=10){cx.beginPath();cx.moveTo(0,y);cx.lineTo(512,y);cx.stroke();}
+  var tex=new THREE.CanvasTexture(cv);
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(3,1);
+  tex.anisotropy=8;
+  var net=new THREE.Mesh(new THREE.PlaneGeometry(netW,NET_MESH_H),
+    new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide,depthWrite:false,alphaTest:0.05}));
+  net.position.set(0,NET_BOTTOM+NET_MESH_H/2,0);scene.add(net);
+  /* 白色網頂布帶（頂端齊 1.55m） */
+  var tape=new THREE.Mesh(new THREE.BoxGeometry(netW+0.05,0.075,0.045),mat(0xffffff,0.6));
+  tape.position.set(0,NET_H-0.0375,0);tape.castShadow=true;scene.add(tape);
+  /* 網面下緣繩索收邊，離地 0.79m */
+  var bottomCord=new THREE.Mesh(new THREE.CylinderGeometry(0.014,0.014,netW,8),mat(0x263a44,0.6));
+  bottomCord.rotation.z=Math.PI/2;
+  bottomCord.position.set(0,NET_BOTTOM,0);scene.add(bottomCord);
+})();
+
+/* 室內空間只保留球場地面、邊線與球網，不畫牆面、窗戶、天花板與燈具，焦點在比賽。 */
+
+/* ================= 人物 ================= */
+function makeLabel(text,color){
+  var cv=document.createElement('canvas');cv.width=160;cv.height=80;
+  var cx=cv.getContext('2d');
+  cx.fillStyle=color;cx.beginPath();
+  if(cx.roundRect){cx.roundRect(18,10,124,52,26);}else{cx.rect(18,10,124,52);}
+  cx.fill();
+  cx.fillStyle='#fff';cx.font='900 34px "Noto Sans TC",sans-serif';
+  cx.textAlign='center';cx.textBaseline='middle';cx.fillText(text,80,38);
+  var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false,toneMapped:false}));
+  sp.scale.set(0.95,0.475,1);return sp;
+}
+
+/* 號碼背心面板：貼合身體弧度的圓柱片段，正面（-Z）與背面（+Z）各一面，
+   號碼大而清楚；兩面的貼圖方向都經過驗算，不會鏡像反轉。 */
+function vestPanel(cfg,isBack){
+  var cv=document.createElement('canvas');cv.width=256;cv.height=256;
+  var cx=cv.getContext('2d');
+  cx.fillStyle=cfg.vestCss;cx.fillRect(0,0,256,256);
+  cx.fillStyle='rgba(255,255,255,0.92)';
+  cx.fillRect(0,0,256,16);cx.fillRect(0,240,256,16);          /* 背心上下白邊 */
+  cx.font='900 168px "Noto Sans TC","PingFang TC",sans-serif';
+  cx.textAlign='center';cx.textBaseline='middle';
+  cx.lineWidth=14;cx.strokeStyle='rgba(16,42,67,0.85)';
+  cx.strokeText(String(cfg.number),128,136);
+  cx.fillStyle='#ffffff';
+  cx.fillText(String(cfg.number),128,136);
+  var tex=new THREE.CanvasTexture(cv);
+  tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
+  var thetaLength=1.9;
+  var thetaStart=isBack?-thetaLength/2:Math.PI-thetaLength/2;
+  var panelH=(cfg.wheelchair&&isBack)?0.40:0.48;
+  var panel=new THREE.Mesh(
+    new THREE.CylinderGeometry(0.288,0.302,panelH,24,1,true,thetaStart,thetaLength),
+    new THREE.MeshStandardMaterial({map:tex,roughness:0.75,metalness:0}));
+  panel.scale.set(1,1,0.88);
+  /* 輪椅選手背面號碼抬高到椅背上方，完整可見不被遮住 */
+  panel.position.y=(cfg.wheelchair&&isBack)?0.93:(cfg.wheelchair?0.82:0.77);
+  panel.castShadow=true;
+  return panel;
+}
+
+function makePerson(cfg){
+  var g=new THREE.Group();
+  var skin=mat(cfg.skin,0.6), jersey=mat(cfg.vest,0.7), hairM=mat(cfg.hair,0.85);
+  var bodyY=cfg.wheelchair?0.78:0.72;
+
+  var body=shadowed(new THREE.Mesh(new THREE.CapsuleGeometry(0.27,0.34,6,18),jersey));
+  body.position.y=bodyY;body.scale.set(1,1,0.88);g.add(body);
+  g.add(vestPanel(cfg,false));   /* 背心正面號碼 */
+  g.add(vestPanel(cfg,true));    /* 背心背面號碼 */
+  var stripe=new THREE.Mesh(new THREE.TorusGeometry(0.265,0.04,10,28),mat(0xffffff,0.6));
+  stripe.rotation.x=Math.PI/2;stripe.position.y=bodyY-0.3;stripe.scale.set(1,0.88,1);g.add(stripe);
+
+  var head=shadowed(new THREE.Mesh(new THREE.SphereGeometry(0.34,28,22),skin));
+  head.position.y=bodyY+0.62;g.add(head);
+  /* 臉（面向 -Z 為正面） */
+  [-0.12,0.12].forEach(function(ex){
+    var eye=new THREE.Mesh(new THREE.SphereGeometry(0.037,12,10),mat(0x22303a,0.4));
+    eye.position.set(ex,bodyY+0.66,-0.315);g.add(eye);
+    var cheek=new THREE.Mesh(new THREE.SphereGeometry(0.055,12,10),
+      new THREE.MeshStandardMaterial({color:0xffa8c0,roughness:1,transparent:true,opacity:0.8}));
+    cheek.position.set(ex*1.75,bodyY+0.55,-0.285);cheek.scale.set(1,0.7,0.4);g.add(cheek);
+  });
+  var mouth=new THREE.Mesh(new THREE.TorusGeometry(0.06,0.016,8,16,Math.PI),mat(0x9c4a3c,0.6));
+  mouth.position.set(0,bodyY+0.55,-0.325);mouth.rotation.z=Math.PI;g.add(mouth);
+  if(cfg.glasses){
+    [-0.12,0.12].forEach(function(ex){
+      var rim=new THREE.Mesh(new THREE.TorusGeometry(0.085,0.014,8,24),mat(0x2c5a73,0.4));
+      rim.position.set(ex,bodyY+0.66,-0.32);g.add(rim);
+    });
+  }
+  /* 髮型 */
+  var hairTop=shadowed(new THREE.Mesh(new THREE.SphereGeometry(0.355,28,20,0,Math.PI*2,0,Math.PI*0.55),hairM));
+  hairTop.position.y=bodyY+0.65;hairTop.rotation.x=-0.35;g.add(hairTop);
+  if(cfg.hairStyle==='bun'){
+    var bun=shadowed(new THREE.Mesh(new THREE.SphereGeometry(0.15,16,12),hairM));
+    bun.position.set(0,bodyY+0.98,0.14);g.add(bun);
+  }else if(cfg.hairStyle==='ponytail'){
+    var tail=shadowed(new THREE.Mesh(new THREE.CapsuleGeometry(0.09,0.34,4,12),hairM));
+    tail.position.set(0.1,bodyY+0.62,0.36);tail.rotation.x=0.35;g.add(tail);
+  }else if(cfg.hairStyle==='long'){
+    /* 肩上長髮：下緣停在背心號碼上方，不遮住背面號碼 */
+    var back=shadowed(new THREE.Mesh(new THREE.CapsuleGeometry(0.2,0.18,4,16),hairM));
+    back.position.set(0,bodyY+0.72,0.26);back.scale.set(1.2,1,0.55);g.add(back);
+  }else if(cfg.hairStyle==='cap'){
+    var brim=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.34,0.05,20,1,false,0,Math.PI),
+      mat(cfg.player?0xe5487c:cfg.vest,0.7));
+    brim.position.set(0,bodyY+0.82,-0.3);brim.rotation.y=Math.PI/2;g.add(brim);
+  }
+  /* 手臂（肩膀為支點） */
+  var arms=[];
+  [-1,1].forEach(function(s){
+    var pivot=new THREE.Group();pivot.position.set(s*0.3,bodyY+0.24,0);
+    var arm=shadowed(new THREE.Mesh(new THREE.CapsuleGeometry(0.085,0.3,4,12),skin));
+    arm.position.y=-0.22;pivot.add(arm);
+    var sleeve=new THREE.Mesh(new THREE.CapsuleGeometry(0.105,0.1,4,12),mat(0xf4f7f9,0.75));
+    sleeve.position.y=-0.07;pivot.add(sleeve);
+    pivot.rotation.z=s*0.35;
+    g.add(pivot);arms.push(pivot);
+  });
+  if(cfg.wheelchair){
+    /* 輪椅 */
+    var frameM=mat(0x5b7d8f,0.35);
+    var seat=new THREE.Mesh(new THREE.BoxGeometry(0.52,0.07,0.5),mat(0x2c5a73,0.7));
+    seat.position.y=0.52;g.add(seat);
+    var backr=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.44,0.06),mat(0x2c5a73,0.7));
+    backr.position.set(0,0.60,0.30);g.add(backr);   /* 椅背降低，背心背面號碼完整露出 */
+    var wheelSpins=[];
+    [-1,1].forEach(function(s){
+      var wheel=new THREE.Group();
+      var spin=new THREE.Group();wheel.add(spin);wheelSpins.push(spin);
+      var tyre=new THREE.Mesh(new THREE.TorusGeometry(0.31,0.035,10,32),mat(0x33424e,0.6));
+      spin.add(tyre);
+      for(var sp=0;sp<3;sp++){
+        var spoke=new THREE.Mesh(new THREE.CylinderGeometry(0.014,0.014,0.6,6),frameM);
+        spoke.rotation.z=sp*Math.PI/3;spin.add(spoke);
+      }
+      var hub=new THREE.Mesh(new THREE.SphereGeometry(0.05,12,10),frameM);spin.add(hub);
+      var pushRim=new THREE.Mesh(new THREE.TorusGeometry(0.255,0.016,8,32),frameM);
+      pushRim.position.z=s*0.055;spin.add(pushRim);   /* 手推圈 */
+      wheel.rotation.y=Math.PI/2;
+      wheel.position.set(s*0.34,0.42,0.08);   /* 大輪外徑0.345，輪底 y=0.075，貼齊地墊不沉入 */
+      wheel.traverse(function(o){o.castShadow=true;});
+      g.add(wheel);
+      var small=new THREE.Mesh(new THREE.TorusGeometry(0.09,0.028,8,20),mat(0x33424e,0.6));
+      small.rotation.y=Math.PI/2;small.position.set(s*0.24,0.195,-0.34);   /* 小前輪外徑0.118，輪底 y=0.077 */
+      small.castShadow=true;g.add(small);
+      var leg=shadowed(new THREE.Mesh(new THREE.CapsuleGeometry(0.09,0.26,4,12),mat(0x3a4a63,0.8)));
+      leg.position.set(s*0.14,0.42,-0.3);leg.rotation.x=Math.PI/2.4;g.add(leg);
+      var shoe=new THREE.Mesh(new THREE.SphereGeometry(0.1,14,10),mat(0xffffff,0.6));
+      shoe.position.set(s*0.14,0.145,-0.46);shoe.scale.set(0.9,0.6,1.4);g.add(shoe);
+    });
+    var footplate=new THREE.Mesh(new THREE.BoxGeometry(0.36,0.03,0.24),frameM);
+    footplate.position.set(0,0.095,-0.46);footplate.castShadow=true;g.add(footplate);
+    g.userData.wheelSpins=wheelSpins;   /* 移動時大輪依行進距離轉動 */
+  }else{
+    [-1,1].forEach(function(s){
+      var leg=shadowed(new THREE.Mesh(new THREE.CapsuleGeometry(0.095,0.26,4,12),mat(0x3a4a63,0.8)));
+      leg.position.set(s*0.14,0.3,0);g.add(leg);
+      var shoe=shadowed(new THREE.Mesh(new THREE.SphereGeometry(0.11,14,10),mat(0xffffff,0.6)));
+      shoe.position.set(s*0.14,0.13,-0.05);   /* 鞋底貼齊地墊 */shoe.scale.set(0.9,0.55,1.45);g.add(shoe);
+    });
+  }
+  g.userData.arms=arms;
+  g.userData.headY=bodyY+0.62;
+  g.userData.hitAnim=0;g.userData.celebrate=0;g.userData.bobPhase=Math.random()*6.28;
+  return g;
+}
+
+/* 我方 6 人：藍色號碼背心 1–6 號，玩家小安 2 號。
+   陣形前排3人、後排3人：輪椅選手放在前排兩側（1號大樹左、6號圓圓右），
+   前排中間3號阿哲站立；後排4號小美、2號小安（你）、5號樂樂站立。 */
+var TEAM=[
+  {id:'you', name:'小安', number:2, skin:0xffd9b8, hair:0x3a2a20, hairStyle:'cap',      home:[0,4.75],     player:true},
+  {id:'zhe', name:'阿哲', number:3, skin:0xf2c094, hair:0x1f1f1f, hairStyle:'short',    home:[0,1.7]},
+  {id:'mei', name:'小美', number:4, skin:0xffe3c9, hair:0x5a3a22, hairStyle:'ponytail', home:[-2.05,4.75]},
+  {id:'shu', name:'大樹', number:1, skin:0xc68863, hair:0x141414, hairStyle:'short',    home:[-2.05,1.7],  wheelchair:true},
+  {id:'le',  name:'樂樂', number:5, skin:0xffd9b8, hair:0x2a2a2a, hairStyle:'bun',      home:[2.05,4.75],  glasses:true},
+  {id:'yuan',name:'圓圓', number:6, skin:0xf7cf9f, hair:0x6b4423, hairStyle:'long',     home:[2.05,1.7],   wheelchair:true}
+];
+var team=TEAM.map(function(cfg){
+  cfg.vest=0x1f6fd6;cfg.vestCss='#1f6fd6';
+  var mesh=makePerson(cfg);
+  mesh.position.set(cfg.home[0],0,cfg.home[1]);
+  scene.add(mesh);
+  return {cfg:cfg,mesh:mesh,side:'ours',x:cfg.home[0],z:cfg.home[1],tx:cfg.home[0],tz:cfg.home[1],
+          faceAngle:Math.PI,speed:cfg.wheelchair?2.5:2.9,touches:0};
+});
+var player=team[0];
+var playerRing=new THREE.Mesh(new THREE.RingGeometry(0.42,0.55,36),
+  new THREE.MeshBasicMaterial({color:0xffd93d,transparent:true,opacity:0.95,side:THREE.DoubleSide,depthWrite:false}));
+playerRing.rotation.x=-Math.PI/2;playerRing.position.y=0.09;scene.add(playerRing);
+var youLabel=makeLabel('你','#e5487c');youLabel.position.y=2.05;player.mesh.add(youLabel);
+/* 可被選為攻擊者的人，頭上顯示攻擊標記 */
+team.forEach(function(person){
+  var atk=makeLabel('🏐 攻擊','#e5487c');
+  atk.scale.set(0.85,0.425,1);
+  atk.position.y=person.cfg.player?2.55:2.12;
+  atk.visible=false;
+  person.mesh.add(atk);
+  person.atkLabel=atk;
+});
+
+/* 專家級做球員標記 */
+team.forEach(function(person){
+  var setter=makeLabel('🤲 做球','#0e8a7b');
+  setter.scale.set(0.85,0.425,1);
+  setter.position.y=person.cfg.player?2.55:2.12;
+  setter.visible=false;
+  person.mesh.add(setter);
+  person.setterLabel=setter;
+});
+
+/* 對方 6 人：紅色號碼背心 1–6 號，同樣要完成 6–10 規則。
+   陣形同我方：輪椅選手在前排兩側（1號大山、6號貝貝），前排中間3號阿海站立；
+   後排2號小葵、5號笑笑、4號星星站立。 */
+var OPP_TEAM=[
+  {id:'kui', name:'小葵', number:2, skin:0xffd9b8, hair:0x3a2a20, hairStyle:'bun',      home:[-2.05,-4.75]},
+  {id:'hai', name:'阿海', number:3, skin:0xc68863, hair:0x141414, hairStyle:'short',    home:[0,-1.7]},
+  {id:'xing',name:'星星', number:4, skin:0xffe3c9, hair:0x5a3a22, hairStyle:'long',     home:[2.05,-4.75]},
+  {id:'shan',name:'大山', number:1, skin:0xf2c094, hair:0x1f1f1f, hairStyle:'short',    home:[-2.05,-1.7],  wheelchair:true},
+  {id:'xiao',name:'笑笑', number:5, skin:0xffd9b8, hair:0x2a2a2a, hairStyle:'ponytail', home:[0,-4.75],     glasses:true},
+  {id:'bei', name:'貝貝', number:6, skin:0xf7cf9f, hair:0x6b4423, hairStyle:'cap',      home:[2.05,-1.7],   wheelchair:true}
+];
+var opponents=OPP_TEAM.map(function(cfg){
+  cfg.vest=0xe23b3b;cfg.vestCss='#e23b3b';
+  var mesh=makePerson(cfg);
+  mesh.position.set(cfg.home[0],0,cfg.home[1]);mesh.rotation.y=Math.PI;
+  mesh.scale.setScalar(0.96);
+  scene.add(mesh);
+  return {cfg:cfg,mesh:mesh,side:'theirs',x:cfg.home[0],z:cfg.home[1],tx:cfg.home[0],tz:cfg.home[1],
+          speed:cfg.wheelchair?2.5:2.85,touches:0};
+});
+/* 發球員標示 */
+var serveLabel=makeLabel('🎈發球','#f2762e');
+serveLabel.scale.set(1.3,0.65,1);serveLabel.visible=false;scene.add(serveLabel);
+var serveRing=new THREE.Mesh(new THREE.RingGeometry(0.5,0.66,40),
+  new THREE.MeshBasicMaterial({color:0xf2762e,transparent:true,opacity:0.95,side:THREE.DoubleSide,depthWrite:false}));
+serveRing.rotation.x=-Math.PI/2;serveRing.position.y=0.09;serveRing.visible=false;scene.add(serveRing);
+
+/* ================= 氣球 ================= */
+var balloon=new THREE.Group();
+var balloonBody=shadowed(new THREE.Mesh(new THREE.SphereGeometry(0.26,32,24),
+  new THREE.MeshStandardMaterial({color:0xff6b9d,roughness:0.32,metalness:0})));
+balloonBody.scale.y=1.06;balloon.add(balloonBody);
+var balloonShine=new THREE.Mesh(new THREE.SphereGeometry(0.09,16,12),
+  new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.55}));
+balloonShine.position.set(-0.1,0.13,0.19);balloonShine.scale.set(0.7,1.2,0.4);balloon.add(balloonShine);
+/* 鈴鐺藏在氣球裡面，不畫出來；只加一圈深粉描邊，任何角度都看得清氣球輪廓 */
+var balloonOutline=new THREE.Mesh(new THREE.SphereGeometry(0.274,32,24),
+  new THREE.MeshBasicMaterial({color:0xc2255c,side:THREE.BackSide}));
+balloonOutline.scale.y=1.06;balloonOutline.renderOrder=9;balloon.add(balloonOutline);
+balloonBody.renderOrder=10;
+var balloonKnot=new THREE.Mesh(new THREE.ConeGeometry(0.06,0.1,12),mat(0xe5487c,0.6));
+balloonKnot.position.y=-0.3;balloonKnot.rotation.x=Math.PI;balloon.add(balloonKnot);
+scene.add(balloon);
+var ballPos=new THREE.Vector3(0,1.6,3);
+
+var ballShadow=new THREE.Mesh(new THREE.CircleGeometry(0.3,24),
+  new THREE.MeshBasicMaterial({color:0x14532d,transparent:true,opacity:0.3,depthWrite:false}));
+ballShadow.rotation.x=-Math.PI/2;ballShadow.position.y=0.085;scene.add(ballShadow);
+
+var landRing=new THREE.Mesh(new THREE.RingGeometry(0.34,0.47,36),
+  new THREE.MeshBasicMaterial({color:0xffd93d,transparent:true,opacity:0.95,side:THREE.DoubleSide,depthWrite:false}));
+landRing.rotation.x=-Math.PI/2;landRing.position.y=0.09;landRing.visible=false;scene.add(landRing);
+
+/* 落點光柱：讓地面落點圈在斜視角也一眼看見（位置/顏色每幀同步 landRing） */
+var landPillar=new THREE.Mesh(new THREE.CylinderGeometry(0.36,0.44,1.7,24,1,true),
+  new THREE.MeshBasicMaterial({color:0xffd93d,transparent:true,opacity:0.13,side:THREE.DoubleSide,depthWrite:false}));
+landPillar.position.y=0.94;landPillar.visible=false;scene.add(landPillar);
+var landDisc=new THREE.Mesh(new THREE.CircleGeometry(0.34,28),
+  new THREE.MeshBasicMaterial({color:0xffd93d,transparent:true,opacity:0.28,depthWrite:false}));
+landDisc.rotation.x=-Math.PI/2;landDisc.position.y=0.088;landDisc.visible=false;scene.add(landDisc);
+
+var targetRing=new THREE.Mesh(new THREE.RingGeometry(0.55,0.72,40),
+  new THREE.MeshBasicMaterial({color:0xffd93d,transparent:true,opacity:0.9,side:THREE.DoubleSide,depthWrite:false}));
+targetRing.rotation.x=-Math.PI/2;targetRing.position.y=0.09;targetRing.visible=false;scene.add(targetRing);
+
+/* 專家級左／中／右攻擊路線區（對方場地，空檔區提示較亮但不直接給答案） */
+var laneMarkers=[-1,0,1].map(function(lane){
+  var marker=new THREE.Mesh(new THREE.PlaneGeometry(1.72,2.5),
+    new THREE.MeshBasicMaterial({color:0xffd93d,transparent:true,opacity:0.12,depthWrite:false,side:THREE.DoubleSide}));
+  marker.rotation.x=-Math.PI/2;
+  marker.position.set(lane*1.9,0.095,-3.95);
+  marker.visible=false;scene.add(marker);
+  return marker;
+});
+
+/* 軌跡虛線 */
+var TRAJ_N=22, trajDots=[];
+for(var ti=0;ti<TRAJ_N;ti++){
+  var d=new THREE.Mesh(new THREE.SphereGeometry(0.035,8,6),
+    new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.75,depthWrite:false}));
+  d.visible=false;scene.add(d);trajDots.push(d);
+}
+
+/* 慶祝紙花 */
+var confetti=[];
+var CONF_COLORS=[0xff6b9d,0xffd93d,0x35bdb2,0x8b5cf6,0xf59e0b,0xffffff];
+for(var ci2=0;ci2<90;ci2++){
+  var cm=new THREE.Mesh(new THREE.PlaneGeometry(0.11,0.16),
+    new THREE.MeshBasicMaterial({color:CONF_COLORS[ci2%CONF_COLORS.length],side:THREE.DoubleSide}));
+  cm.visible=false;scene.add(cm);
+  confetti.push({mesh:cm,vel:new THREE.Vector3(),rot:new THREE.Vector3(),life:0});
+}
+function burstConfetti(x,y,z){
+  confetti.forEach(function(c){
+    c.mesh.visible=true;c.life=2.4+Math.random();
+    c.mesh.position.set(x+(Math.random()-0.5)*1.2,y+Math.random()*0.6,z+(Math.random()-0.5)*1.2);
+    c.vel.set((Math.random()-0.5)*2.4,2.2+Math.random()*2.2,(Math.random()-0.5)*2.4);
+    c.rot.set(Math.random()*6,Math.random()*6,Math.random()*6);
+  });
+}
+
+/* ================= HUD 頭像（我方 / 對方兩組） ================= */
+var avatarsEl=$('avatars');
+var avatarSets={ours:[],theirs:[]};
+function addAvatars(key,people){
+  /* 依背心號碼 1–6 順序排列，與場上背心一一對照 */
+  people.slice().sort(function(a,b){return a.cfg.number-b.cfg.number;})
+  .forEach(function(person){
+    var cfg=person.cfg;
+    var div=document.createElement(key==='ours'?'button':'div');
+    if(key==='ours')div.type='button';
+    div.className='avatar'+(cfg.player?' player':'');div.style.setProperty('--c',cfg.vestCss);
+    div.setAttribute('aria-label',cfg.number+'號 '+cfg.name+(cfg.player?'（你）':'')+(cfg.wheelchair?'（輪椅選手）':''));
+    div.innerHTML='<div class="face">'+cfg.number+'<span class="check">✓</span><span class="warn">!</span><span class="atk">🏐</span><span class="serveMark">🎈</span></div>'+
+      '<div class="name">'+cfg.number+'號'+cfg.name+'</div>'+
+      '<div class="dots"><span class="dot"></span><span class="dot"></span></div>';
+    if(key==='ours'){
+      div.addEventListener('click',function(){ensureAudio();selectTeammate(person);});
+    }
+    avatarsEl.appendChild(div);
+    avatarSets[key].push({person:person,el:div});
+  });
+}
+addAvatars('ours',team);
+addAvatars('theirs',opponents);
+var DIFF_INFO={
+  easy:{name:'初級',icon:'🌱',desc:'初級：你移動接球、按擊球，隊友會自動接力並打回去。'},
+  medium:{name:'中級',icon:'🎯',desc:'中級：氣球落點圈先出現，點選下一位，他會自己跑（輪椅推）到落點接球；六人全碰後自動進入攻擊。'},
+  hard:{name:'進階',icon:'💪',desc:'進階：自己選下一位移動到落點接球，六人全碰後自動進入攻擊→攻擊者移動到落點→點一下決定力道。'},
+  expert:{name:'專家',icon:'🏆',desc:'專家：運球傳得高、落點圈先出現，點選下一位移動過去接球→六人全碰後選做球員與攻擊路線→先調殺球方向，再抓時機圈與力道殺向空檔。'}
+};
+var hudNext=null;
+function refreshHUD(nextPerson){
+  if(nextPerson!==undefined)hudNext=nextPerson;
+  nextPerson=hudNext;
+  var curServer=server||personByNumber(servingSide,nextServeNum[servingSide]);
+  var nextSide=otherSide(servingSide);
+  var nextServer=personByNumber(nextSide,nextServeNum[nextSide]);
+  var expertStage=(difficulty==='expert'&&possessionSide==='ours')
+    ?(state==='routeChoose'?'做球・選路線':state==='setting'?'做球中':state==='spikeAim'?'殺球・調方向':state==='spikeTiming'?'殺球・抓時機'
+      :isExpertSetterSelection()?'做球・選做球員'
+      :(phase==='ours'&&!allTouched())?'運球・傳高好接':null):null;
+  var phaseText={menu:'準備開始',
+    serveTheirs:'對方'+curServer.cfg.number+'號發球',
+    serveOurs:'我方'+curServer.cfg.number+'號發球',
+    ours:'我方接球中',theirs:'對方接球中',point:'得分！',matchEnd:'比賽結束'}[phase]||'';
+  $('matchLabel').textContent=DIFF_INFO[difficulty].icon+' '+DIFF_INFO[difficulty].name+'・先得 5 分';
+  $('phaseLabel').textContent=expertStage||phaseText;
+  $('touchCount').innerHTML=(possessionSide==='theirs'?'對方觸球 ':'我方觸球 ')+touches+'<small> / 10</small>';
+  $('scoreOurs').textContent=scoreOurs;
+  $('scoreTheirs').textContent=scoreTheirs;
+  $('serveSide').textContent=sideName(servingSide)+curServer.cfg.number+'號'+curServer.cfg.name+'發球'+(curServer.cfg.player?'（你）':'');
+  $('nextServe').textContent=sideName(nextSide)+nextServer.cfg.number+'號'+nextServer.cfg.name+(nextServer.cfg.player?'（你）':'');
+  $('nextServeLine').style.display=(phase==='matchEnd')?'none':'';
+  /* 發球階段顯示發球方頭像（看得到發球者🎈標記），接球階段顯示接球方 */
+  var showTheirs=(phase==='serveTheirs')?true:(phase==='serveOurs')?false:(possessionSide==='theirs');
+  var isServingPhase=(phase==='serveOurs'||phase==='serveTheirs');
+  var choosing=isChoosing();
+  avatarSets.ours.forEach(function(a){
+    a.el.style.display=showTheirs?'none':'';
+    a.el.classList.toggle('touched',a.person.touches>0);
+    a.el.classList.toggle('next',a.person===nextPerson);
+    a.el.classList.toggle('serving',isServingPhase&&a.person===curServer);
+    a.el.classList.toggle('choosing',choosing);
+    a.el.classList.toggle('untouched',choosing&&a.person.touches===0);
+    a.el.classList.toggle('warn',choosing&&(a.person.touches>=2||a.person===lastToucher));
+    var setterCand=choosing&&isExpertSetterSelection()&&
+      a.person.touches<2&&a.person!==lastToucher;
+    var atkCand=((choosing&&isAttackSelection()&&!isExpertSetterSelection()&&
+      a.person.touches<2&&a.person!==lastToucher)||pendingAttacker===a.person)&&!setterCand;
+    a.el.classList.toggle('attackCandidate',atkCand||setterCand);
+    if(a.person.atkLabel)a.person.atkLabel.visible=atkCand&&!showTheirs;
+    if(a.person.setterLabel)a.person.setterLabel.visible=(setterCand||pendingSetter===a.person)&&!showTheirs;
+    var dots=a.el.querySelectorAll('.dot');
+    dots[0].classList.toggle('on',a.person.touches>=1);
+    dots[1].classList.toggle('on',a.person.touches>=2);
+  });
+  avatarSets.theirs.forEach(function(a){
+    a.el.style.display=showTheirs?'':'none';
+    a.el.classList.toggle('touched',a.person.touches>0);
+    a.el.classList.toggle('next',a.person===nextPerson);
+    a.el.classList.toggle('serving',isServingPhase&&a.person===curServer);
+    var dots=a.el.querySelectorAll('.dot');
+    dots[0].classList.toggle('on',a.person.touches>=1);
+    dots[1].classList.toggle('on',a.person.touches>=2);
+  });
+}
+
+/* ================= 遊戲狀態：完整小比賽 =================
+   先得 5 分獲勝（教學簡化；正式比賽 15 分鐘／先得 15 分）。
+   發球輪替：雙方各自依背號 1→2→3→4→5→6 輪流發球（6 號後回到 1 號），
+   有一邊得分後換邊發球。例如對方1號→我方1號→對方2號→我方2號（玩家）
+   →對方3號→我方3號……發球失誤兩次判對方得分後同樣換邊，該隊下一位
+   號碼接續（失誤者不重發、順序不跳號）。發球者站在 2.5 公尺線後方，
+   前排兩側的輪椅選手（1 號與 6 號）不受限，可站在線前較靠近球網處發球。
+   每一分：一方發球（拋球後擊出，失誤有第二次機會）→ 另一方接球,
+   適用 6–10 規則（六人各觸球一次、10 次內回擊、不可連碰、每人最多 2 次）
+   → 回擊過網後換對方接球，同樣適用 6–10，來回直到一方得分。
+   觸球瞬間氣球立即彈向下一位，完全不在手上停留；飛行明顯放慢，
+   像大氣球一樣上升緩、滯空久、下降慢。 */
+var WIN_SCORE=5;
+var state='menu';   /* menu|serveHold|serveToss|playerServeReady|playerServeToss|flight|serveFault|pointEnd|matchEnd */
+var phase='menu';   /* menu|serveOurs|serveTheirs|ours|theirs|point|matchEnd */
+var scoreOurs=0, scoreTheirs=0;
+var servingSide='theirs', possessionSide='ours';
+var nextServeNum={ours:1,theirs:1};   /* 兩隊各自下一位發球者的背號 */
+var serveRotationAdvanced=false;      /* 本分發球順序是否已往下一位推進 */
+var pointNum=0, serveAttempt=1, exchangeCount=0;
+var touches=0, sequence=[], seqIdx=0, flight=null;
+var server=null, serveTimer=0, serveDur=0.6, serveSpot=null, serveTargetSpot=null;
+var tossTimer=0, tossDur=2.5, tossHintShown=false;
+var endTimer=0, oppError=null, ballSpeed=0, contactTimer=0;
+/* 難度：easy 初級（自動接力）/ medium 中級（自己選下一位）/
+   hard 進階（自己選下一位＋點一下鎖定力道）。
+   中級與進階都在六人全碰的瞬間自動進入攻擊狀態，不需要切換任何模式。 */
+var difficulty='easy';
+var lastToucher=null;          /* 我方剛碰過球的人（不可連續觸球） */
+var extraPass=false;           /* 進階按了「繼續傳球」：這一次選人改為傳球，傳完自動回到攻擊 */
+var pendingAttacker=null;      /* 已選定的攻擊者（等待點一下決定力道） */
+var attackTimer=0;
+var hoverSpot=null;            /* 等待力道時氣球在攻擊者前方飄浮的位置 */
+/* 力道指標自動來回擺動，點一下（或按住放開）鎖定；逾時自動以理想力道擊出 */
+var POWER_MIN=0.38, POWER_MAX=0.80, POWER_IDEAL=0.59;
+var powerActive=false, powerValue=0, powerDir=1, powerContext=null;  /* attack / serve */
+var powerDeadline=0, powerHolding=false;
+var tutorialShown={medium:false,hard:false,expert:false};
+/* 專家級狀態：做球員、攻擊路線、殺球方向與時機。
+   運球不需切換任何模式：每一傳都自動做高、慢速飄向接球者正前方，以好接為原則。 */
+var pendingSetter=null, pendingLane=0, spikeDirection=0;
+var gapLane=0, defenseShift={};
+var routeTimer=0, settingTimer=0, aimTimer=0, spikeTimer=0;
+var SPIKE_DUR=3.0;
+function isChoosing(){
+  return difficulty!=='easy'&&possessionSide==='ours'&&state==='flight'&&
+    !!flight&&flight.kind==='choose'&&!flight.receiver;
+}
+function allTouched(){return team.every(function(p){return p.touches>0;});}
+function hideChooseUI(){
+  $('chooseBar').hidden=true;
+  $('powerWrap').hidden=true;
+  $('attackBanner').hidden=true;
+  $('choiceBtns').hidden=true;
+  $('routePanel').hidden=true;
+  $('directionPanel').hidden=true;
+  $('timingWrap').hidden=true;
+  laneMarkers.forEach(function(m){m.visible=false;});
+  powerActive=false;powerValue=0;powerContext=null;powerHolding=false;
+  $('hitBtn').textContent='擊球';
+}
+/* 自動攻擊狀態：六人全碰、正在選人、且玩家沒有按「繼續傳球」。
+   這時選的人就是攻擊者，不需要先切換任何模式。 */
+function isAttackSelection(){
+  return isChoosing()&&allTouched()&&!extraPass;
+}
+function isExpert(){return difficulty==='expert';}
+function isPowerDifficulty(){return difficulty==='hard'||difficulty==='expert';}
+/* 專家級六人全碰後先選做球員；觸球數不足以完成做球＋殺球（>=9）時改直接回擊保底 */
+function isExpertSetterSelection(){
+  return isExpert()&&isAttackSelection()&&touches<9;
+}
+function laneName(lane){return lane<0?'左路':lane>0?'右路':'中路';}
+function laneX(lane){return lane*1.9;}
+/* 殺球力道綠區固定寬容（32%–86%），不依任何加成變化 */
+function effectivePowerBounds(context){
+  if(context==='spike'||(isExpert()&&context==='attack')){
+    return {min:0.32,max:0.86};
+  }
+  return {min:POWER_MIN,max:POWER_MAX};
+}
+function updatePowerZones(context){
+  var b=effectivePowerBounds(context||powerContext);
+  var track=$('powerTrack');
+  track.style.background='linear-gradient(90deg,#f4a261 0 '+(b.min*100)+'%,#12b76a '+(b.min*100)+'% '+(b.max*100)+'%,#e03131 '+(b.max*100)+'% 100%)';
+  var zones=document.querySelectorAll('.powerZones span');
+  if(zones.length===3){
+    zones[0].style.width=(b.min*100)+'%';
+    zones[1].style.width=((b.max-b.min)*100)+'%';
+    zones[2].style.width=((1-b.max)*100)+'%';
+  }
+}
+function assignDefense(){
+  gapLane=[-1,0,1][Math.floor(Math.random()*3)];
+  defenseShift={};
+  opponents.forEach(function(o){
+    var homeLane=o.cfg.home[0]<-1?-1:o.cfg.home[0]>1?1:0;
+    var shift=0;
+    if(homeLane===gapLane){
+      if(gapLane===0)shift=(o.cfg.number%2===0?-1.15:1.15);
+      else shift=-gapLane*1.15;
+    }
+    defenseShift[o.cfg.id]=shift;
+  });
+}
+function syncExpertUI(){
+  var expert=isExpert();
+  $('routePanel').hidden=!(expert&&state==='routeChoose');
+  $('directionPanel').hidden=!(expert&&state==='spikeAim');
+  $('timingWrap').hidden=!(expert&&state==='spikeTiming');
+  var showLanes=expert&&(state==='routeChoose'||state==='spikeAim'||state==='spikeTiming');
+  laneMarkers.forEach(function(marker,i){
+    marker.visible=showLanes;
+    var lane=i-1;
+    marker.material.color.set(lane===spikeDirection&&state!=='routeChoose'?0xff8fb3:0xffd93d);
+    marker.material.opacity=(lane===gapLane?0.27:0.11)+
+      (showLanes?Math.sin(performance.now()*0.005+i)*0.035:0);
+  });
+  if(expert){
+    document.querySelectorAll('.dirBtn').forEach(function(btn){
+      btn.classList.toggle('selected',Number(btn.getAttribute('data-lane'))===spikeDirection);
+    });
+  }
+}
+/* 攻擊橫幅與「繼續傳球」小按鈕的顯示，由主迴圈每幀同步：
+   進入攻擊狀態就自動出現，離開就自動消失。 */
+function syncAttackUI(){
+  var atk=isAttackSelection();
+  var banner=$('attackBanner');
+  if(banner.hidden===atk){
+    banner.hidden=!atk;
+    if(atk){
+      $('attackBannerTitle').textContent=isExpertSetterSelection()
+        ?'🤲 做球！點選做球員'
+        :'🏐 六人全碰到了！點選攻擊者打過網';
+      $('attackBannerSub').textContent=isExpertSetterSelection()
+        ?'點上方跳動的頭像，或按數字鍵 1–6；選好再選攻擊路線'
+        :touches>=9
+        ?'⚠️ 只剩最後 1 次觸球，一定要打過去！點跳動的頭像選攻擊者'
+        :touches>=8
+        ?'⚠️ 觸球 '+touches+' / 10 接近上限，點跳動的頭像選攻擊者'
+        :'點上方跳動的頭像，或按數字鍵 1–6';
+    }
+  }
+  /* 繼續傳球只在進階攻擊狀態出現；只剩最後 1 次觸球時隱藏，避免傳完沒球可攻 */
+  var showContinue=atk&&difficulty==='hard'&&touches<9;
+  if($('choiceBtns').hidden===showContinue)$('choiceBtns').hidden=!showContinue;
+}
+var prevBallPos=new THREE.Vector3();
+
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function shuffle(a){
+  a=a.slice();
+  for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}
+  return a;
+}
+function otherSide(side){return side==='ours'?'theirs':'ours';}
+function sideName(side){return side==='ours'?'我方':'對方';}
+function personByNumber(side,num){
+  var list=(side==='ours')?team:opponents;
+  for(var i=0;i<list.length;i++){if(list[i].cfg.number===num)return list[i];}
+  return list[0];
+}
+function serverLabel(person,side){
+  return sideName(side)+person.cfg.number+'號'+person.cfg.name;
+}
+/* 發球站位：一般選手站在 2.5m 線後方（z=±3.35，腳不踩線）；
+   前排兩側的輪椅選手（1號、6號）不受限，站在線前（z=±1.45）示範規則，
+   並各從自己那一側發球（1號左側、6號右側）。發完球後回陣形站位。 */
+function servePositionFor(person,side){
+  var sign=(side==='ours')?1:-1;
+  var xs={1:-1.15,2:0.55,3:1.35,4:-0.55,5:1.05,6:1.5};
+  return {x:xs[person.cfg.number]||0,
+          z:person.cfg.wheelchair?sign*1.45:sign*3.35};
+}
+function serveBallOffset(side){return {x:0.42,z:(side==='ours')?-0.34:0.34};}
+function servePositionHint(person){
+  return person.cfg.wheelchair
+    ?'輪椅選手不受2.5公尺線限制，站在<span class="hl">線前</span>發球'
+    :'站在<span class="hl">2.5公尺線後方</span>發球';
+}
+/* 本分發球完成（成功發出或兩次失誤）後，該隊順序推進到下一位號碼；
+   第一次失誤的第二次機會不推進，仍由同一人發球。 */
+function advanceServeRotation(){
+  if(serveRotationAdvanced)return;
+  serveRotationAdvanced=true;
+  nextServeNum[servingSide]=nextServeNum[servingSide]%6+1;
+}
+function currentPeople(){return possessionSide==='theirs'?opponents:team;}
+function remainingNames(){
+  return currentPeople().filter(function(p){return p.touches===0;})
+    .map(function(p){return p.cfg.number+'號'+p.cfg.name;});
+}
+/* 回陣形：只設定目標位置，球員自己走／推回去，不瞬移。
+   instant 只用於開機初始擺位。 */
+function resetPositions(instant){
+  team.forEach(function(p){
+    p.tx=p.cfg.home[0];p.tz=p.cfg.home[1];p.touches=0;
+    if(instant){p.x=p.tx;p.z=p.tz;p.mesh.position.set(p.x,0,p.z);p.mesh.rotation.y=0;}
+  });
+  opponents.forEach(function(o){
+    o.tx=o.cfg.home[0];o.tz=o.cfg.home[1];o.touches=0;
+    if(instant){o.x=o.tx;o.z=o.tz;o.mesh.position.set(o.x,0,o.z);o.mesh.rotation.y=Math.PI;}
+  });
+}
+/* 接球移動速度（站立跑步、輪椅推輪、玩家自己移動） */
+function personSpeed(person){
+  if(person.cfg.player)return 3.4*(slowMode?0.85:1);
+  return person.speed*1.15;
+}
+/* 接球站位：站在落點旁（左後方），氣球落在他的右前方好接高度，
+   不被頭／身體吃掉；他停下後會面向來球。 */
+function standbyFor(person,landing){
+  return {x:clamp(landing.x-0.42,-2.7,2.7),
+          z:person.side==='ours'?clamp(landing.z-0.42,0.45,6.2)
+                                :clamp(landing.z-0.42,-6.2,-0.45)};
+}
+/* AI 傳球的落點：先決定落點（在接球方半場合理範圍、不貼網不出界），
+   接球者再移動過去；落點離接球者有一段距離，看得到他跑／推過去接球。 */
+function landingSpotFor(person,stage){
+  var ours=person.side==='ours';
+  var best=null,bestScore=-1;
+  for(var i=0;i<24;i++){
+    var cand;
+    if(stage==='setter'){
+      cand={x:-1.9+Math.random()*3.8,z:ours?1.0+Math.random()*0.6:-(1.0+Math.random()*0.6)};
+    }else if(stage==='attacker'){
+      cand={x:-2.1+Math.random()*4.2,z:ours?2.55+Math.random()*0.4:-(2.55+Math.random()*0.4)};
+    }else{
+      var ang=Math.random()*Math.PI*2,r=0.9+Math.random()*1.5;
+      cand={x:clamp(person.cfg.home[0]+Math.cos(ang)*r,-2.45,2.45),
+            z:ours?clamp(person.cfg.home[1]+Math.sin(ang)*r*0.8,0.95,5.9)
+                  :clamp(person.cfg.home[1]+Math.sin(ang)*r*0.8,-5.9,-0.95)};
+    }
+    var d=Math.hypot(cand.x-person.x,cand.z-person.z);
+    var score=(d>=1.05&&d<=4.3)?2-Math.abs(d-1.9)*0.3:(d<1.05?d*0.5:0.2);
+    if(score>bestScore){bestScore=score;best=cand;}
+    if(d>=1.15&&d<=3.6)break;
+  }
+  return best;
+}
+function playerSpot(radius){
+  var spot=null;
+  for(var i=0;i<16;i++){
+    var ang=Math.random()*Math.PI*2, r=radius*(0.55+Math.random()*0.55);
+    spot={x:clamp(player.x+Math.cos(ang)*r,-2.6,2.6),
+          z:clamp(player.z+Math.sin(ang)*r*0.8,0.8,6.0)};
+    if(Math.hypot(spot.x-player.x,spot.z-player.z)>=0.7)break;
+  }
+  return spot;
+}
+function homeSpot(person){
+  var hx=person.cfg.home[0], hz=person.cfg.home[1];
+  return {x:clamp(hx+(Math.random()-0.5)*1.0,-2.6,2.6),
+          z:hz<0?clamp(hz+(Math.random()-0.5)*0.8,-6.0,-0.8)
+                :clamp(hz+(Math.random()-0.5)*0.8,0.8,6.0)};
+}
+/* 我方順序：你接球（第1次）→ 五位隊友 → 你打回去（第2次），共7次、全員觸球 */
+function oursSequence(){return [player].concat(shuffle(team.slice(1)),[player]);}
+/* 對方順序：六人全碰，有時多傳1–2次（仍在10次內、每人最多2次、不連碰） */
+function theirsSequence(){
+  var seq=shuffle(opponents);
+  if(isExpert()){
+    var setterPool=seq.slice(0,5);
+    var setter=setterPool[Math.floor(Math.random()*setterPool.length)];
+    var attackerPool=seq.filter(function(person){return person!==setter&&person!==seq[5];});
+    var attacker=attackerPool[Math.floor(Math.random()*attackerPool.length)];
+    return seq.concat([setter,attacker]);   /* 對方也示範運球→做球→殺球 */
+  }
+  if(Math.random()<0.35){
+    var extra=seq[Math.floor(Math.random()*4)];       /* 前四位之一多碰一次 */
+    seq.splice(5,0,extra);                            /* 插在最後一位之前 */
+  }
+  return seq;
+}
+/* 決定對方這一波是否失誤：多數能完成，來回越久越容易失誤；
+   玩家落後時對方更容易失誤，不會被連續碾壓。 */
+function decideOppError(){
+  var base=[0.42,0.62,0.82][Math.min(exchangeCount,2)];
+  if(scoreOurs+2<=scoreTheirs)base+=0.18;
+  if(scoreOurs>=scoreTheirs+2)base-=0.08;
+  if(Math.random()>=clamp(base,0.25,0.9))return null;
+  var roll=Math.random();
+  if(roll<0.5)return {type:'drop',atTouch:2+Math.floor(Math.random()*3)};
+  if(roll<0.8)return {type:'out'};
+  return {type:'notAll',atTouch:3+Math.floor(Math.random()*2)};
+}
+function setupPossession(side){
+  possessionSide=side;phase=side;
+  touches=0;seqIdx=0;lastToucher=null;pendingAttacker=null;pendingSetter=null;extraPass=false;
+  if(side==='ours'){assignDefense();}
+  currentPeople().forEach(function(p){p.touches=0;});
+  sequence=(side==='ours')?oursSequence():theirsSequence();
+  oppError=(side==='theirs')?decideOppError():null;
+}
+function hideBanner(){$('pointBanner').hidden=true;}
+function showBanner(title,reason,isTheirs){
+  var t=$('pointTitle');
+  t.textContent=title;
+  t.classList.toggle('theirs',!!isTheirs);
+  $('pointReason').textContent=reason;
+  var b=$('pointBanner');
+  b.hidden=true;void b.offsetWidth;b.hidden=false;   /* 重播彈出動畫 */
+}
+function startMatch(){
+  scoreOurs=0;scoreTheirs=0;servingSide='theirs';pointNum=0;
+  nextServeNum={ours:1,theirs:1};   /* 開局對方1號先發，之後1→6輪替、每分換邊 */
+  hideBanner();hideChooseUI();
+  startPoint();
+}
+function startPoint(){
+  pointNum++;serveAttempt=1;exchangeCount=0;extraPass=false;
+  serveRotationAdvanced=false;
+  resetPositions();
+  setupServe();
+}
+function setupServe(){
+  resetPositions();
+  possessionSide=otherSide(servingSide);
+  phase=(servingSide==='ours')?'serveOurs':'serveTheirs';
+  touches=0;seqIdx=0;flight=null;oppError=null;
+  lastToucher=null;pendingAttacker=null;pendingSetter=null;
+  hideBanner();targetRing.visible=false;hideChooseUI();
+  /* 依背號輪替決定發球者；第二次機會仍是同一人（順序尚未推進） */
+  server=personByNumber(servingSide,nextServeNum[servingSide]);
+  var pos=servePositionFor(server,servingSide);
+  server.tx=pos.x;server.tz=pos.z;   /* 發球者自己走／推到發球位置，不瞬移 */
+  var off=serveBallOffset(servingSide);
+  ballPos.set(server.x+off.x,1.3,server.z+off.z);
+  serveRing.position.set(pos.x,0.09,pos.z);serveRing.visible=true;   /* 圈標在發球位置，發球者走過去 */
+  serveLabel.position.set(server.x,2.5,server.z);serveLabel.visible=true;
+  var label=serverLabel(server,servingSide);
+  if(server.cfg.player){
+    /* 輪到我方2號：由玩家操作。先按「擊球」拋球，球飄到高處再按一次擊出 */
+    state='playerServeReady';tossHintShown=false;
+    landRing.visible=false;
+    serveTargetSpot={x:Math.random()*3-1.5,z:-4.1};
+    targetRing.position.set(serveTargetSpot.x,0.09,serveTargetSpot.z);
+    targetRing.visible=true;
+    refreshHUD(null);
+    if(isPowerDifficulty()){
+      setHint((serveAttempt===2?'🎈 第二次發球機會！':'🎈 <span class="hl">換你發球！你是2號小安</span>，')+
+        servePositionHint(player)+'。按「擊球」拋球，球到高處後<span class="hl">點一下「擊球」</span>決定力道，停在綠色區！');
+    }else{
+      setHint((serveAttempt===2?'🎈 第二次發球機會！':'🎈 <span class="hl">換你發球！你是2號小安</span>，')+
+        servePositionHint(player)+'。按「擊球」把球拋到上方，球飄到高處再按一次擊出！');
+    }
+  }else{
+    /* AI 發球：對方依號碼發球，或輪到我方其他號碼由該隊友自動發球 */
+    state='serveHold';
+    var walkDist=Math.hypot(server.tx-server.x,server.tz-server.z);
+    serveDur=clamp(walkDist/personSpeed(server)+0.85,0.85,3.6)*(slowMode?1.15:1);
+    serveTimer=serveDur;
+    if(servingSide==='theirs'){
+      serveSpot=playerSpot(pointNum<=1?0.55:0.95);
+      landRing.position.set(serveSpot.x,0.09,serveSpot.z);
+      landRing.material.color.set(0xffd93d);landRing.visible=true;
+      refreshHUD(null);
+      setHint(serveAttempt===2
+        ?'🎈 '+label+'第二次發球機會——'+servePositionHint(server)+'，走到<span class="hl">黃色圈圈</span>準備接球！'
+        :'🎈 <span class="hl">'+label+'發球！</span>'+servePositionHint(server)+'，把球拋到上方再打過來，你走到黃色圈圈準備接球！');
+    }else{
+      landRing.visible=false;
+      serveTargetSpot={x:Math.random()*3-1.5,z:-4.1};
+      targetRing.position.set(serveTargetSpot.x,0.09,serveTargetSpot.z);
+      targetRing.visible=true;
+      refreshHUD(null);
+      setHint(serveAttempt===2
+        ?'🎈 隊友'+server.cfg.number+'號'+server.cfg.name+'第二次發球機會——'+servePositionHint(server)+'，你不用操作，先回防守站位！'
+        :'🎈 <span class="hl">隊友'+server.cfg.number+'號'+server.cfg.name+'發球！</span>'+servePositionHint(server)+'，你不用操作，先回防守站位準備接回球！');
+    }
+  }
+}
+/* 大氣球飄浮感：水平移動先慢後慢（空氣阻力），上升緩、滯空久、下降慢 */
+function flightPoint(f,t,out){
+  var h=t*t*(3-2*t);                              /* smoothstep：兩端慢、中間稍快 */
+  out.lerpVectors(f.from,f.to,h);
+  out.y=f.from.y+(f.to.y-f.from.y)*h
+        +f.peak*Math.pow(Math.sin(Math.PI*t),0.85); /* 寬廣的滯空弧線 */
+  out.x+=Math.sin(t*7+f.wob)*0.06*Math.sin(Math.PI*t);
+  return out;
+}
+/* 從目前接觸點立即彈出，不停留在手上。
+   核心原則：落點先決定、軌跡連續不跳變。to 是地面落點（落點圈標示），
+   選定接球員後絕不改落點、絕不把球導向球員頭上——是球員移動到落點接球。
+   AI 接球者在氣球下降到好接高度（touchT）且已趕到落點旁時觸球；
+   沒趕到，氣球就落在落點圈裡。 */
+var TOUCH_T=0.72;
+function launchBall(to,opts){
+  opts=opts||{};
+  to=to.clone();
+  var from=ballPos.clone();
+  if(opts.fromPerson){
+    /* 離手點救援：若氣球太靠近擊球者身體中心，推到身體外側上方再出發 */
+    var pdx=from.x-opts.fromPerson.x,pdz=from.z-opts.fromPerson.z;
+    if(pdx*pdx+pdz*pdz<0.45*0.45){
+      var ddx=to.x-from.x,ddz=to.z-from.z,dl=Math.hypot(ddx,ddz)||1;
+      from.x=opts.fromPerson.x+ddx/dl*0.58;
+      from.z=opts.fromPerson.z+ddz/dl*0.58;
+      from.y=Math.max(from.y,1.58);
+    }
+  }
+  var receiver=opts.receiver||null;
+  var standby=receiver?standbyFor(receiver,to):null;
+  var dist=from.distanceTo(to);
+  var dur=opts.dur||clamp(dist/1.65,1.55,2.15);
+  if(receiver&&!receiver.cfg.player&&opts.error!=='drop'&&!opts.dur){
+    /* 滯空時間依接球者到落點的距離決定，確保他跑／推得到 */
+    var eta=Math.hypot(standby.x-receiver.x,standby.z-receiver.z)/personSpeed(receiver);
+    dur=clamp((eta+0.6)/TOUCH_T,2.0,3.9);
+  }
+  if(opts.minDur)dur=Math.max(dur,opts.minDur);
+  if(slowMode)dur*=1.45;
+  var peak=opts.peak!=null?opts.peak:(receiver?1.3:0.8+Math.random()*0.25);
+  flight={from:from,to:to.clone(),t:0,dur:dur,peak:peak,basePeak:peak,peakTarget:peak,
+    wob:Math.random()*6.28,receiver:receiver,standby:standby,
+    kind:opts.kind||'pass',error:opts.error||null,
+    faultSide:opts.faultSide||null,faultReason:opts.faultReason||null,
+    rate:1,minRate:0.34,maxRate:1.85,buffer:0.38,sync:false,generous:false,chooseSlow:false,
+    rollTimer:0.5+Math.random()*1.1};
+  state='flight';
+  landRing.position.set(to.x,0.09,to.z);
+  landRing.material.color.set(
+    (receiver&&receiver.cfg.player)?0xffd93d:
+    flight.kind==='choose'?0xffd93d:
+    (flight.kind==='outReturn'||flight.kind==='attackOut'||flight.kind==='attackNet'||
+     flight.kind==='spikeOut'||flight.kind==='spikeNet')?0xe03131:
+    possessionSide==='theirs'?0xf2762e:0x12b76a);
+  landRing.visible=true;
+  if(receiver&&!receiver.cfg.player){
+    if(opts.error==='drop'){                     /* 失誤者差一步沒接到 */
+      receiver.tx=clamp(to.x+0.95,-2.7,2.7);
+      receiver.tz=clamp(to.z+0.5,-6.2,6.2);
+    }else{
+      /* 接球者立即移動到落點旁站好，面向來球 */
+      receiver.tx=standby.x;receiver.tz=standby.z;
+    }
+  }
+}
+/* AI 發球擊出：對方發給玩家接，或我方隊友發給對方接。
+   第一次發球有機會碰網失誤，示範第二次機會（同一人重發，順序不推進）。 */
+function doAIServeHit(){
+  server.mesh.userData.hitAnim=1;contactTimer=0.16;twoBells(1.0);
+  serveRing.visible=false;serveLabel.visible=false;targetRing.visible=false;
+  var label=serverLabel(server,servingSide);
+  if(serveAttempt===1&&Math.random()<0.16){
+    setHint(label+'發球碰到球網了——發球失誤還有<span class="hl">第二次機會</span>，還是由他發球！');
+    launchBall(new THREE.Vector3(server.x*0.7,0.36,(servingSide==='ours')?0.5:-0.55),
+      {receiver:null,kind:'serveFaultFlight',dur:2.2,peak:0.55,fromPerson:server,
+       faultSide:servingSide,faultReason:label+'發球碰網了！'});
+    return;
+  }
+  advanceServeRotation();   /* 發球完成，該隊下一位號碼接續 */
+  if(servingSide==='theirs'){
+    setupPossession('ours');                          /* 發球不計入觸球數 */
+    refreshHUD(player);
+    setHint('球發過來了！站在<span class="hl">黃色圈圈</span>，氣球靠近就按「擊球」接發球！');
+    launchBall(new THREE.Vector3(serveSpot.x,0.36,serveSpot.z),
+      {receiver:player,kind:'serve',dur:3.3,peak:1.45,fromPerson:server});
+  }else{
+    setupPossession('theirs');                        /* 發球不計入觸球數 */
+    var first=sequence[0],fs=serveTargetSpot||homeSpot(first);
+    refreshHUD(first);
+    setHint('隊友發球成功！換<span class="hl">對方接球</span>——他們也要六人全碰、10 次內打回來！');
+    launchBall(new THREE.Vector3(fs.x,0.36,fs.z),
+      {receiver:first,kind:'serveToOpp',minDur:3.0,peak:1.5,fromPerson:server});
+  }
+}
+function playerServeTossStart(){
+  state='playerServeToss';
+  tossDur=slowMode?3.4:2.6;tossTimer=tossDur;tossHintShown=false;
+  player.mesh.userData.hitAnim=1;jingleRoll(0.5);
+  if(isPowerDifficulty()){
+    $('powerWrap').hidden=false;
+    $('powerLabel').textContent='🎈 球到高處後，點一下「擊球」決定力道！';
+    setPowerUI(0);
+    setHint('球拋上去了…等它飄到<span class="hl">高處</span>，指標擺動時點一下決定力道，球會等你！');
+  }else{
+    setHint('球拋上去了…等它飄到<span class="hl">高處</span>，再按一次「擊球」！');
+  }
+}
+function playerServeHit(tp,power){
+  serveRing.visible=false;serveLabel.visible=false;targetRing.visible=false;
+  hideChooseUI();
+  if(tp<0.30||tp>0.86){
+    player.mesh.userData.hitAnim=1;
+    handleServeFault('ours',tp<0.30?'太早擊球，球還沒拋到高處！':'太晚擊球，球已經掉下來了！');
+    return;
+  }
+  if(power!=null&&power<POWER_MIN){
+    player.mesh.userData.hitAnim=1;contactTimer=0.16;twoBells(0.7);
+    setHint('力道<span class="hl">太小</span>，發球碰到球網了…');
+    launchBall(new THREE.Vector3(player.x*0.6,0.36,0.5),
+      {receiver:null,kind:'serveFaultFlight',dur:1.9,peak:0.45,fromPerson:player,
+       faultSide:'ours',faultReason:'發球力道太小，球碰網落在我方！'});
+    return;
+  }
+  if(power!=null&&power>POWER_MAX){
+    player.mesh.userData.hitAnim=1;contactTimer=0.16;twoBells(1.1);
+    setHint('力道<span class="hl">太大</span>，發球飛出界了…');
+    var ox=(serveTargetSpot?serveTargetSpot.x:0);
+    launchBall(new THREE.Vector3(ox,0.36,-7.9),
+      {receiver:null,kind:'serveFaultFlight',dur:2.4,peak:1.6,fromPerson:player,
+       faultSide:'ours',faultReason:'發球力道太大，球出界了！'});
+    return;
+  }
+  player.mesh.userData.hitAnim=1;contactTimer=0.16;twoBells(1.0);
+  advanceServeRotation();   /* 你發球完成，我方下一位是3號 */
+  setupPossession('theirs');
+  var first=sequence[0], fs=serveTargetSpot||homeSpot(first);
+  refreshHUD(first);
+  setHint('發球成功！換<span class="hl">對方接球</span>——他們也要六人全碰、10 次內打回來！');
+  launchBall(new THREE.Vector3(fs.x,0.36,fs.z),
+    {receiver:first,kind:'serveToOpp',minDur:3.0,peak:1.5,fromPerson:player});
+}
+function handleServeFault(side,reason){
+  thud();jingleRoll(0.3);
+  serveRing.visible=false;serveLabel.visible=false;targetRing.visible=false;
+  landRing.visible=false;hideChooseUI();
+  if(serveAttempt===1){
+    state='serveFault';endTimer=slowMode?2.6:2.1;
+    showBanner((server?serverLabel(server,side):sideName(side))+'發球失誤',reason+' 還有第二次機會，還是由同一人發球！',side==='theirs');
+    setHint(reason+'<span class="hl">發球失誤有第二次機會</span>，還是由同一人再發一次！');
+    refreshHUD(null);
+  }else{
+    advanceServeRotation();   /* 失誤者不重發，該隊下一位號碼接續 */
+    awardPoint(otherSide(side),
+      sideName(side)+'兩次發球都失誤，'+sideName(otherSide(side))+'得分！下一分換邊發球。');
+  }
+}
+
+/* ================= 中級 / 進階：自己選下一位 =================
+   我方每次觸球後，氣球彈起飄向一個落點（倒數條＝選擇時限），只做一個決定：
+   點頭像、點場上球員或按數字鍵 1–6 選下一位。
+   選到剛碰過的人＝連續觸球犯規；選到已碰 2 次的人＝第三次犯規；
+   來不及選＝氣球落地失分。
+   六人全碰的瞬間自動進入攻擊狀態（中級、進階相同）：畫面中央出現攻擊橫幅，
+   可選的攻擊者頭像放大跳動，點一位就是攻擊者，不需要切換任何模式。
+   進階想多傳一球，按攻擊狀態下小小的「繼續傳球」即可；該球員觸球後
+   自動回到攻擊狀態。攻擊者確定後氣球停在他前方等玩家點一下鎖定力道，
+   絕不因操作慢而落地。 */
+function foulOurs(reason){
+  hideChooseUI();pendingAttacker=null;pendingSetter=null;flight=null;
+  trajDots.forEach(function(d){d.visible=false;});
+  awardPoint('theirs',reason);
+}
+/* 選定接球員後：落點與軌跡完全不變，球員自己移動到落點圈接球。
+   氣球只依「球員到落點的距離」調整飄浮速度（高球慢飄拉長滯空，
+   或球員已就位時稍微加快節奏），位置連續、不跳變、不改方向。
+   選得及時就接得到；選太晚或選距離太遠的人，慢飄有上限，
+   可能來不及趕到落點，氣球落地失分。 */
+function beginReceiverSync(person,generous){
+  if(!flight)return;
+  flight.receiver=person;
+  flight.standby=standbyFor(person,flight.to);
+  flight.sync=true;
+  flight.generous=!!generous;
+  var late=clamp((flight.t-0.45)/0.4,0,1);   /* 選得越晚，能拉長的滯空越有限 */
+  flight.minRate=generous?0.16+0.24*late:(isExpert()?0.27:0.33)+0.30*late;
+  flight.maxRate=generous?2.2:(isExpert()?1.9:2.3);
+  flight.buffer=person.cfg.player?0.55:(generous?0.5:0.38);
+  if(!person.cfg.player){
+    person.tx=flight.standby.x;person.tz=flight.standby.z;   /* 立即跑／推向落點 */
+  }
+  landRing.material.color.set(person.cfg.player?0xffd93d:0x12b76a);
+  landRing.visible=true;
+}
+/* 每幀依接球者剩餘距離平滑調整氣球飄浮速度（rate），軌跡連續 */
+function updateFlightRate(dt){
+  if(!flight)return;
+  var target=1;
+  if(flight.sync&&flight.receiver){
+    var person=flight.receiver;
+    var dest=person.cfg.player?flight.to:flight.standby;
+    var dist=Math.hypot(dest.x-person.x,dest.z-person.z);
+    var eta=dist/personSpeed(person);
+    if(flight.t<TOUCH_T){
+      var desiredTime=Math.max(eta+flight.buffer,0.4);
+      target=clamp((TOUCH_T-flight.t)*flight.dur/desiredTime,
+                   flight.minRate,flight.maxRate);
+    }else{
+      /* 已過好接高度：接近落點的人還能趕上低球，否則氣球正常落下 */
+      target=dist<1.15?0.55:(flight.generous?Math.max(flight.minRate,0.42):1.12);
+    }
+    flight.peakTarget=flight.basePeak+(target<0.75?0.38:0);   /* 慢飄時飄得更高 */
+  }else if(flight.kind==='choose'&&flight.chooseSlow){
+    target=0.5;
+  }
+  flight.rate+=(target-flight.rate)*Math.min(1,dt*2.6);
+  flight.peak+=(flight.peakTarget-flight.peak)*Math.min(1,dt*1.6);
+}
+function receiverArrived(person){
+  if(!flight)return false;
+  var dStandby=flight.standby?Math.hypot(flight.standby.x-person.x,flight.standby.z-person.z):99;
+  var dLanding=Math.hypot(flight.to.x-person.x,flight.to.z-person.z);
+  return person.cfg.player?(dLanding<0.78||dStandby<0.62):(dStandby<0.62||dLanding<0.95);
+}
+/* 氣球下降到好接高度且接球者已趕到落點旁 → 觸球（球在他正前方）。
+   玩家自己接傳球／中級攻擊時維持手動按擊球，不自動觸球。 */
+function checkReceiverIntercept(){
+  if(!flight||!flight.receiver||flight.error==='drop')return false;
+  if(flight.t<TOUCH_T||ballPos.y<0.55)return false;
+  var person=flight.receiver,kind=flight.kind;
+  var autoKinds=['pass','passChosen','serveToOpp','returnToOpp','spikeReceived',
+                 'attackChosen','setterChosen'];
+  if(autoKinds.indexOf(kind)<0)return false;
+  if(!receiverArrived(person))return false;
+  flight=null;
+  landRing.visible=false;
+  trajDots.forEach(function(d){d.visible=false;});
+  if(kind==='attackChosen')enterAttackWait(person);
+  else if(kind==='setterChosen')enterRouteChoose(person);
+  else touchBall(person);
+  return true;
+}
+function launchChoose(person,forcedSpot){
+  extraPass=false;   /* 預設永遠是攻擊：六人全碰就自動進入攻擊狀態 */
+  var all=allTouched();
+  var expertCirculation=isExpert()&&!all;
+  var spot=forcedSpot||null;
+  if(!spot){
+    for(var i=0;i<14;i++){
+      /* 落點先決定：在我方半場合理範圍，不貼網、不出界、不離所有人太遠 */
+      var cand=expertCirculation
+        ?{x:-2.0+Math.random()*4.0,z:1.35+Math.random()*3.75}
+        :{x:-2.35+Math.random()*4.7,z:1.15+Math.random()*4.5};
+      var d=Math.hypot(cand.x-person.x,cand.z-person.z);
+      var clear=team.every(function(p){return Math.hypot(cand.x-p.x,cand.z-p.z)>0.85;});
+      spot=cand;
+      if(d>=1.4&&d<=4.4&&clear)break;
+    }
+  }
+  /* 運球傳高好接：氣球高高地飄向落點圈，選人時間寬裕；
+     選定後該球員移動到落點接球，滯空依他的距離自動調整。 */
+  var chooseDur=all?5.6:4.8, choosePeak=1.35;
+  if(expertCirculation){chooseDur=5.8;choosePeak=1.5;}
+  else if(all&&isExpert()&&touches<9){chooseDur=6.0;choosePeak=1.45;}
+  launchBall(new THREE.Vector3(spot.x,0.36,spot.z),
+    {receiver:null,kind:'choose',dur:chooseDur,peak:choosePeak,fromPerson:person});
+  $('chooseBar').hidden=false;
+  $('chooseBar').classList.remove('urgent');
+  var left=remainingNames();
+  var tutorial='';
+  if(!tutorialShown[difficulty]){
+    tutorialShown[difficulty]=true;
+    tutorial=(difficulty==='medium'
+      ?'🎯 <span class="hl">中級教學：</span>落點圈先出現，點頭像選人，他會自己跑到落點接球！'
+      :difficulty==='expert'
+      ?'🏆 <span class="hl">專家三步驟：</span>①運球傳高好接 ②做球選路線 ③殺球抓時機。運球時看落點圈，點選下一位，他會移動過去接球！'
+      :'💪 <span class="hl">進階教學：</span>看落點圈選下一位，他會移動過去接球；六人全碰後自動攻擊，點選攻擊者再點一下決定力道！');
+  }
+  if(all){
+    $('chooseLabel').textContent=(isExpert()&&touches<9)
+      ?'⏰ 做球！點選做球員，他會移動到落點圈！'
+      :touches>=9
+      ?'⏰ 只剩最後 1 次觸球，點選攻擊者移動到落點圈！'
+      :'⏰ 六人全碰到了！點選攻擊者移動到落點圈打過網！';
+    if(isExpert()&&touches<9){
+      setHint(tutorial+'<span class="hl">六人全碰，進入做球！</span>氣球飄向落點圈，點選做球員，他會移動過去接球做球'+
+        (touches>=8?'——觸球已 '+touches+' / 10，做球＋殺球剛好用完，要選對人！':'，選好後再選左／中／右攻擊路線。')+
+        '不能選剛碰過或已碰 2 次的人喔！');
+    }else{
+      setHint(tutorial+'<span class="hl">六人全碰到了！</span>氣球飄向落點圈，點選攻擊者，他會移動過去接球打過網'+
+        (touches>=9?(isExpert()?'——觸球數不足以完成做球＋殺球，改直接回擊保底，一定要打過去！':'——只剩最後 1 次觸球，一定要打過去！')
+         :touches>=8?'——觸球已 '+touches+' 次，接近 10 次上限囉！'
+         :isPowerDifficulty()?'，他就位後球會停下來等你點一下決定力道！':'！')+
+        '不能選剛碰過或已碰 2 次的人喔！');
+    }
+  }else{
+    $('chooseLabel').textContent=isExpert()
+      ?'⏰ 運球傳高好接：看落點圈，點選下一位移動過去接球！'
+      :'⏰ 看落點圈，快點選下一位移動過去接球！';
+    setHint(tutorial+(isExpert()?'運球要<span class="hl">傳得高、讓隊友好接</span>，落點圈先出現——':'氣球飄向<span class="hl">落點圈</span>——')+
+      '<span class="hl">點選下一位，他會自己移動到落點接球！</span>'+
+      (left.length===1?'再傳給 <span class="hl">'+left[0]+'</span>，大家都碰到後就會自動進入攻擊！'
+        :left.length>2?'還差 '+left.length+' 人沒碰到球（發光的頭像優先選）'
+        :'還差 '+left.join('、')+' 沒碰到球')+
+      (touches>=8?'——觸球已 '+touches+' 次，要趕快讓沒碰到的人碰球！':''));
+  }
+  refreshHUD(null);
+}
+function afterOurTouch(person){
+  if(touches>=10){
+    foulOurs('觸球已經 10 次還沒打回去，超過 10 次上限，犯規！對方得分。');
+    return;
+  }
+  launchChoose(person);
+}
+function moveVerb(person){
+  return person.cfg.wheelchair?'推著輪椅趕往落點圈':'跑向落點圈';
+}
+function selectTeammate(person){
+  if(paused||!isChoosing())return;
+  var label=person.cfg.number+'號'+person.cfg.name;
+  if(person===lastToucher){
+    foulOurs('連續觸球犯規！'+label+'剛碰過球，不能連續碰，要傳給別人！對方得分。');
+    return;
+  }
+  if(person.touches>=2){
+    foulOurs(label+'已經碰過 2 次球了，再碰就是第三次，犯規！每人最多碰 2 次，對方得分。');
+    return;
+  }
+  /* 六人全碰後自動是攻擊狀態，選的人就是攻擊者；
+     只有進階按了「繼續傳球」時，這一次選人才改為傳球。
+     不論哪種，落點不變，選定的人移動到落點圈接球。 */
+  if(isExpertSetterSelection()){
+    beginSetterChosen(person);
+    return;
+  }
+  var attackIntent=allTouched()&&!extraPass;
+  if(attackIntent){
+    if(person.cfg.player&&difficulty==='medium'){
+      flight.kind='attackToPlayer';
+      beginReceiverSync(player,true);
+      $('chooseLabel').textContent='⏰ 你來打過去！自己移動到黃色落點圈！';
+      setHint('<span class="hl">你來打過去！</span>自己移動到黃色落點圈，氣球落到你正前方就按「擊球」！');
+      refreshHUD(player);
+      return;
+    }
+    beginAttackChosen(person);
+    return;
+  }
+  /* 傳球：選定的人移動到落點接球（玩家自己選自己時，自己移動過去按擊球） */
+  flight.kind='passChosen';
+  beginReceiverSync(person,false);
+  if(person.cfg.player){
+    $('chooseLabel').textContent='⏰ 你來接球！自己移動到黃色落點圈！';
+    setHint('<span class="hl">你來接球！</span>自己移動到黃色落點圈，氣球落到你正前方就按「擊球」！'+
+      (extraPass?'你碰到後會自動回到攻擊狀態。':''));
+  }else{
+    $('chooseBar').hidden=true;
+    var left=team.filter(function(p){return p.touches===0&&p!==person;})
+      .map(function(p){return p.cfg.number+'號'+p.cfg.name;});
+    var extra='';
+    if(allTouched()){
+      extra=touches+1>=9?'注意：觸球將達 9 次，他碰到後一定要打過去囉！'
+        :'再傳一球找機會（觸球 '+(touches+1)+' / 10），他碰到後自動回到攻擊！';
+    }else if(left.length===0){
+      extra='他碰到後六人全碰，會自動進入攻擊，點選攻擊者就好！';
+    }else{
+      extra=left.length>2?'之後還差 '+left.length+' 人沒碰到球'
+        :left.length?'之後還差 '+left.join('、')+' 沒碰到球':'六個人都快碰到球了！';
+    }
+    setHint('<span class="hl">'+label+'</span> '+moveVerb(person)+'接球！氣球高高地飄向落點，讓他好接。'+extra);
+  }
+  refreshHUD(person);
+}
+/* 攻擊者選定：他移動到落點圈接球，就位後才進入等力道／自動攻擊 */
+function beginAttackChosen(person){
+  pendingAttacker=person;
+  flight.kind='attackChosen';
+  beginReceiverSync(person,true);
+  $('attackBanner').hidden=true;
+  $('choiceBtns').hidden=true;
+  $('chooseBar').hidden=false;
+  $('chooseLabel').textContent=person.cfg.player
+    ?'⏰ 你是攻擊者！自己移動到黃色落點圈！'
+    :'⏰ '+person.cfg.number+'號'+person.cfg.name+moveVerb(person)+'準備攻擊！';
+  setHint(person.cfg.player
+    ?'<span class="hl">你是攻擊者！</span>自己移動到黃色落點圈接球，就位後點一下決定力道！'
+    :'<span class="hl">'+person.cfg.number+'號'+person.cfg.name+'</span> '+moveVerb(person)+
+     '接球攻擊，就位後'+(difficulty==='medium'?'就把球打過去！':'球會停下來等你點一下決定力道！'));
+  refreshHUD(person);
+}
+/* 做球員選定：他移動到落點圈接球，就位後才選攻擊路線 */
+function beginSetterChosen(person){
+  pendingSetter=person;
+  flight.kind='setterChosen';
+  beginReceiverSync(person,true);
+  $('attackBanner').hidden=true;
+  $('choiceBtns').hidden=true;
+  $('chooseBar').hidden=false;
+  $('chooseLabel').textContent=person.cfg.player
+    ?'⏰ 你做球！自己移動到黃色落點圈！'
+    :'⏰ '+person.cfg.number+'號'+person.cfg.name+moveVerb(person)+'準備做球！';
+  setHint(person.cfg.player
+    ?'<span class="hl">你做球！</span>自己移動到黃色落點圈接球，就位後再選左／中／右攻擊路線！'
+    :'<span class="hl">'+person.cfg.number+'號'+person.cfg.name+'</span> '+moveVerb(person)+
+     '接球做球，就位後再選左／中／右攻擊路線！');
+  refreshHUD(person);
+}
+/* 進階攻擊狀態下按「繼續傳球」：這一次選人改為傳球，
+   該球員觸球後 launchChoose 會把 extraPass 歸零，自動回到攻擊狀態。 */
+function continuePassOnce(){
+  if(difficulty!=='hard'||!isAttackSelection()||touches>=9)return;
+  extraPass=true;
+  if(flight)flight.chooseSlow=true;   /* 氣球慢飄，給寬裕的選人時間 */
+  $('chooseLabel').textContent='⏰ 繼續傳球：看落點圈，點選下一位移動過去接球！';
+  setHint('<span class="hl">繼續傳球！</span>點選下一位，他會移動到落點圈接球，碰到後自動回到攻擊狀態'+
+    (touches>=8?'——觸球已 '+touches+' 次，接近 10 次上限囉！':'。'));
+  syncAttackUI();
+  syncExpertUI();
+  refreshHUD();
+}
+/* ================= 專家級：做球 → 殺球 =================
+   做球兩步：選做球員 → 選左/中/右路線；攻擊者依路線自動指派並退到
+   2.5 公尺線後。殺球先調方向（不倒數），再按落球，點一下同時定時機與力道。
+   每階段逾時都有保底，球不會因操作慢落地。 */
+/* 做球員已移動到落點接球：氣球就停在他正前方高處慢速滯空，選攻擊路線 */
+function enterRouteChoose(person){
+  pendingSetter=person;
+  $('attackBanner').hidden=true;
+  $('choiceBtns').hidden=true;
+  $('chooseBar').hidden=true;
+  state='routeChoose';
+  routeTimer=slowMode?12:9;
+  hoverSpot=ballPos.clone();hoverSpot.y=Math.max(hoverSpot.y,1.68);
+  landRing.position.set(person.x,0.09,person.z);
+  landRing.material.color.set(0x12b76a);landRing.visible=true;
+  $('routeTitle').textContent='🤲 '+person.cfg.number+'號'+person.cfg.name+'做球！選擇攻擊路線（看對方防守空檔）';
+  setHint('<span class="hl">'+person.cfg.number+'號'+person.cfg.name+'趕到落點接球做球！</span>看對方防守站位，選左／中／右路線，球會停下來等你，不用趕！');
+  syncExpertUI();
+  refreshHUD(person);
+}
+function assignExpertAttacker(lane){
+  var candidates=team.filter(function(person){
+    return person!==pendingSetter&&person.touches<2;
+  });
+  if(!candidates.length)return null;
+  candidates.sort(function(a,b){
+    var sa=Math.abs(a.x-laneX(lane))+(a.cfg.wheelchair?0.75:0)-(a.cfg.player?0.12:0);
+    var sb=Math.abs(b.x-laneX(lane))+(b.cfg.wheelchair?0.75:0)-(b.cfg.player?0.12:0);
+    return sa-sb;
+  });
+  return candidates[0];
+}
+function chooseRoute(lane,autoHelp){
+  if(state!=='routeChoose'||!pendingSetter)return;
+  pendingLane=lane;spikeDirection=lane;
+  pendingAttacker=assignExpertAttacker(lane);
+  if(!pendingAttacker){
+    var setter=pendingSetter;pendingSetter=null;
+    setHint('沒有適合的攻擊者，改由做球員<span class="hl">直接回擊</span>保底！');
+    enterAttackWait(setter);
+    return;
+  }
+  state='setting';
+  settingTimer=slowMode?1.35:1.05;
+  pendingAttacker.tx=clamp(laneX(lane),-2.45,2.45);
+  pendingAttacker.tz=3.05;   /* 攻擊者在 2.5 公尺線後就位 */
+  setHint((autoHelp?'風寶幫你選了<span class="hl">'+laneName(lane)+'</span>！':'選了<span class="hl">'+laneName(lane)+'</span>！')+
+    pendingSetter.cfg.number+'號'+pendingSetter.cfg.name+'把球做高，'+
+    '<span class="hl">'+pendingAttacker.cfg.number+'號'+pendingAttacker.cfg.name+'</span>移動到2.5公尺線後準備殺球！');
+  syncExpertUI();
+  refreshHUD(pendingAttacker);
+}
+function finishSetting(){
+  if(!pendingSetter||!pendingAttacker)return;
+  var setter=pendingSetter;
+  setter.mesh.userData.hitAnim=1;contactTimer=0.18;twoBells(1);
+  touches++;setter.touches++;lastToucher=setter;
+  pendingSetter=null;
+  var target=new THREE.Vector3(
+    clamp(laneX(pendingLane)+0.32,-2.55,2.8),2.32,2.72);
+  refreshHUD(pendingAttacker);
+  setHint('<span class="hl">做球成功！</span>球做高送到'+laneName(pendingLane)+'網前，'+
+    pendingAttacker.cfg.number+'號'+pendingAttacker.cfg.name+'準備殺球！（觸球 '+touches+' / 10）');
+  launchBall(target,{receiver:null,kind:'setBall',dur:slowMode?2.6:2.0,peak:0.9,fromPerson:setter});
+}
+function enterSpikeAim(){
+  state='spikeAim';
+  aimTimer=slowMode?12:9;
+  hoverSpot=new THREE.Vector3(
+    clamp(laneX(pendingLane)+0.32,-2.55,2.8),2.32,2.72);
+  landRing.position.set(laneX(pendingLane),0.09,3.05);
+  landRing.material.color.set(0xffd93d);landRing.visible=true;
+  $('directionTitle').textContent='🎯 '+pendingAttacker.cfg.number+'號'+pendingAttacker.cfg.name+
+    '殺球：先調方向（目前'+laneName(spikeDirection)+'），不用趕';
+  setHint('<span class="hl">先調殺球方向</span>，不用倒數；選好按「落球殺球」，再看時機圈點一下出手！');
+  $('hitBtn').textContent='落球';
+  syncExpertUI();
+  refreshHUD(pendingAttacker);
+}
+function setSpikeDirection(lane){
+  if(state!=='spikeAim')return;
+  spikeDirection=lane;
+  $('directionTitle').textContent='🎯 '+pendingAttacker.cfg.number+'號'+pendingAttacker.cfg.name+
+    '殺球：先調方向（目前'+laneName(spikeDirection)+'），不用趕';
+  setHint('殺球方向：<span class="hl">'+laneName(lane)+'</span>。看對方防守空檔，選好按「落球殺球」！');
+  syncExpertUI();
+}
+function startSpikeDrop(autoHelp){
+  if(state!=='spikeAim'||!pendingAttacker)return;
+  state='spikeTiming';
+  spikeTimer=0;
+  SPIKE_DUR=slowMode?3.8:3.0;
+  $('powerWrap').hidden=false;
+  $('powerLabel').textContent='💥 '+pendingAttacker.cfg.number+'號'+pendingAttacker.cfg.name+
+    '殺向'+laneName(spikeDirection)+'！時機圈重合時點一下「殺球」！';
+  $('hitBtn').textContent='殺球';
+  startPower('spike');
+  powerDeadline=999;   /* 由殺球時機逾時保底，不用力道條倒數 */
+  setHint((autoHelp?'風寶幫你開始落球！':'球落下來了！')+
+    '粉紅圈碰到<span class="hl">綠圈</span>、力道在綠區時，點一下「殺球」！');
+  syncExpertUI();
+  refreshHUD(pendingAttacker);
+}
+function executeSpike(power,autoHelp){
+  if(!pendingAttacker)return;
+  var person=pendingAttacker;
+  var progress=clamp(spikeTimer/SPIKE_DUR,0,1.2);
+  var timingGood=Math.abs(progress-0.72)<=0.14;   /* 時機窗固定寬容 */
+  var timingOk=progress>=0.50&&progress<=0.96;
+  var bounds=effectivePowerBounds('spike');
+  hideChooseUI();
+  pendingAttacker=null;pendingSetter=null;
+  person.mesh.userData.hitAnim=1;contactTimer=0.18;twoBells(1.12);
+  touches++;person.touches++;lastToucher=person;
+  var label=person.cfg.number+'號'+person.cfg.name;
+  if(!autoHelp&&power<bounds.min){
+    refreshHUD(null);
+    setHint('力道<span class="hl">太小</span>，殺球碰到球網了…');
+    launchBall(new THREE.Vector3(clamp(laneX(spikeDirection)*0.55,-2,2),0.36,0.45),
+      {receiver:null,kind:'spikeNet',dur:1.6,peak:0.45,fromPerson:person});
+    return;
+  }
+  if(!autoHelp&&power>bounds.max){
+    refreshHUD(null);
+    setHint('力道<span class="hl">太大</span>，殺球飛出界了…');
+    launchBall(new THREE.Vector3(clamp(laneX(spikeDirection)*1.25,-3.6,3.6),0.36,-7.8),
+      {receiver:null,kind:'spikeOut',dur:2.3,peak:1.35,fromPerson:person});
+    return;
+  }
+  if(!autoHelp&&progress<0.45){
+    refreshHUD(null);
+    setHint('出手<span class="hl">太早</span>，球還太高，殺球碰網了…');
+    launchBall(new THREE.Vector3(clamp(laneX(spikeDirection)*0.55,-2,2),0.36,0.45),
+      {receiver:null,kind:'spikeNet',dur:1.6,peak:0.4,fromPerson:person});
+    return;
+  }
+  if(!autoHelp&&progress>0.98){
+    refreshHUD(null);
+    setHint('出手<span class="hl">太晚</span>，球壓不住，殺出界了…');
+    launchBall(new THREE.Vector3(clamp(laneX(spikeDirection)*1.2,-3.5,3.5),0.36,-7.7),
+      {receiver:null,kind:'spikeOut',dur:2.2,peak:1.2,fromPerson:person});
+    return;
+  }
+  var landing={x:clamp(laneX(spikeDirection)+(Math.random()-0.5)*0.45,-2.65,2.65),
+               z:-3.65-Math.random()*0.8};
+  var defender=opponents.slice().sort(function(a,b){
+    return Math.hypot(a.x-landing.x,a.z-landing.z)-Math.hypot(b.x-landing.x,b.z-landing.z);
+  })[0];
+  var isGap=spikeDirection===gapLane;
+  var scoreChance=0;
+  if(autoHelp)scoreChance=0;
+  else if(isGap&&timingGood)scoreChance=0.92;
+  else if(isGap&&timingOk)scoreChance=0.78;
+  else if(!isGap&&timingGood)scoreChance=0.28;
+  else if(timingOk)scoreChance=0.10;
+  if(Math.random()<scoreChance){
+    refreshHUD(null);
+    setHint('<span class="hl">'+label+'殺向'+laneName(spikeDirection)+'空檔！</span>時機和力道都剛剛好！');
+    launchBall(new THREE.Vector3(landing.x,0.36,landing.z),
+      {receiver:null,kind:'spikeScore',dur:1.75,peak:0.55,fromPerson:person});
+    return;
+  }
+  var used=touches;
+  setupPossession('theirs');
+  exchangeCount++;
+  sequence=[defender].concat(sequence.filter(function(p){return p!==defender;}));
+  refreshHUD(defender);
+  setHint(autoHelp
+    ?'風寶以<span class="hl">普通回擊</span>打過去，被對方'+defender.cfg.number+'號'+defender.cfg.name+'接起來了！換對方運球—做球—殺球！'
+    :'<span class="hl">'+label+'殺向'+laneName(spikeDirection)+'</span>，被對方'+
+      defender.cfg.number+'號'+defender.cfg.name+'接起來了！（我方用了 '+used+' 次觸球）換對方進攻！');
+  launchBall(new THREE.Vector3(landing.x,0.36,landing.z),
+    {receiver:defender,kind:'spikeReceived',minDur:1.75,peak:0.85,fromPerson:person});
+}
+/* 攻擊者已移動到落點接球：氣球停在他正前方高處慢速滯空等待，絕不落地。
+   指標自動擺動，點一下鎖定力道；逾時風寶自動以理想力道擊出。 */
+function enterAttackWait(person){
+  pendingAttacker=person;
+  $('attackBanner').hidden=true;
+  $('choiceBtns').hidden=true;
+  $('chooseBar').hidden=true;
+  hoverSpot=ballPos.clone();hoverSpot.y=Math.max(hoverSpot.y,1.62);
+  landRing.position.set(person.x,0.09,person.z);
+  landRing.material.color.set(0xffd93d);landRing.visible=true;
+  if(difficulty==='medium'){
+    state='attackAuto';attackTimer=slowMode?1.0:0.75;
+    setHint('<span class="hl">'+person.cfg.number+'號'+person.cfg.name+'</span> 趕到落點接球，準備把球打過去！');
+  }else{
+    state='attackCharge';
+    $('powerWrap').hidden=false;
+    $('powerLabel').textContent='💪 '+person.cfg.number+'號'+person.cfg.name+
+      '攻擊！點一下「擊球」決定力道！';
+    $('hitBtn').textContent='點一下';
+    startPower('attack');
+    setHint('<span class="hl">'+person.cfg.number+'號'+person.cfg.name+'趕到落點接球攻擊！</span>'+
+      '氣球停下來等你，指標到<span class="hl">綠色區</span>時點一下「擊球」！');
+  }
+  refreshHUD(person);
+}
+function executeAttack(person,power,autoHelp){
+  hideChooseUI();pendingAttacker=null;
+  person.mesh.userData.hitAnim=1;contactTimer=0.18;twoBells(1.05);
+  touches++;person.touches++;lastToucher=person;
+  var label=person.cfg.number+'號'+person.cfg.name;
+  var atkBounds=effectivePowerBounds('attack');
+  if(power<atkBounds.min){
+    refreshHUD(null);
+    setHint('力道<span class="hl">太小</span>，球碰到球網了…');
+    launchBall(new THREE.Vector3(clamp(person.x*0.55,-2,2),0.36,0.45),
+      {receiver:null,kind:'attackNet',dur:1.7,peak:0.5,fromPerson:person});
+    return;
+  }
+  if(power>atkBounds.max){
+    refreshHUD(null);
+    setHint('力道<span class="hl">太大</span>，球飛出界了…');
+    launchBall(new THREE.Vector3(clamp(person.x*1.15,-3.4,3.4),0.36,-7.8),
+      {receiver:null,kind:'attackOut',dur:2.5,peak:1.65,fromPerson:person});
+    return;
+  }
+  var used=touches;
+  setupPossession('theirs');
+  exchangeCount++;
+  var first=sequence[0],fs=landingSpotFor(first);
+  refreshHUD(first);
+  setHint((autoHelp?'風寶幫你打過去了！':isPowerDifficulty()?'力道剛剛好！':'')+'<span class="hl">'+label+
+    '</span>把球打過去了！（我方用了 '+used+' 次觸球）換<span class="hl">對方接球</span>，他們要移動到落點接球！');
+  launchBall(new THREE.Vector3(fs.x,0.36,fs.z),
+    {receiver:first,kind:'returnToOpp',minDur:2.5,peak:1.55,fromPerson:person});
+}
+
+/* 觸球瞬間：計數、鈴聲、立即傳向下一位（或回擊過網） */
+function touchBall(person){
+  person.mesh.userData.hitAnim=1;contactTimer=0.18;twoBells(1);
+  touches++;person.touches++;
+  seqIdx++;
+  if(possessionSide==='ours'){
+    lastToucher=person;
+    if(difficulty!=='easy'){afterOurTouch(person);return;}
+  }
+  /* 對方失誤：還有人沒碰到就打回來（犯規） */
+  if(possessionSide==='theirs'&&oppError&&oppError.type==='notAll'&&
+     touches>=oppError.atTouch&&remainingNames().length>0){
+    var leftNames=remainingNames().join('、');
+    refreshHUD(null);
+    setHint('等一下！對方還有 <span class="hl">'+leftNames+'</span> 沒碰到球就打回來了…');
+    var spot=playerSpot(1.0);
+    launchBall(new THREE.Vector3(spot.x,0.36,spot.z),
+      {receiver:null,kind:'faultReturn',dur:2.9,peak:1.4,fromPerson:person});
+    return;
+  }
+  if(seqIdx<sequence.length){
+    var next=sequence[seqIdx];
+    if(next.cfg.player){
+      var pspot=playerSpot(1.25);
+      refreshHUD(next);
+      setHint('六個人都碰到球了！<span class="hl">最後由你打回去</span>（你的第 2 次觸球），自己移動到黃色落點圈！');
+      launchBall(new THREE.Vector3(pspot.x,0.36,pspot.z),
+        {receiver:next,kind:'passToPlayer',dur:2.8,peak:1.15,fromPerson:person});
+    }else{
+      var oppExpert=(possessionSide==='theirs'&&isExpert());
+      var oppExpertStage=(oppExpert&&sequence.length===8)
+        ?(seqIdx===6?'setter':seqIdx===7?'attacker':null):null;
+      /* 落點先決定，接球者移動過去接球（做球員到網前落點、攻擊者到線後落點） */
+      var hs=landingSpotFor(next,oppExpertStage);
+      var left=remainingNames();
+      var lead=(possessionSide==='ours'&&touches===1)
+        ?'接到球了！傳給 <span class="hl">'+next.cfg.number+'號'+next.cfg.name+'</span>！'
+        :'<span class="hl">'+person.cfg.number+'號'+person.cfg.name+'</span> 傳給 <span class="hl">'+next.cfg.number+'號'+next.cfg.name+'</span>！';
+      refreshHUD(next);
+      if(oppExpertStage==='setter'){
+        setHint('對方六人全碰，<span class="hl">'+next.cfg.number+'號'+next.cfg.name+'</span> 移動到網前落點做球！看他們做高球！');
+      }else if(oppExpertStage==='attacker'){
+        setHint('對方做球了！<span class="hl">'+next.cfg.number+'號'+next.cfg.name+'</span> 移動到2.5公尺線後落點準備殺球，盯著落點圈！');
+      }else if(oppExpert){
+        setHint(lead+'傳得高高的，<span class="hl">'+next.cfg.number+'號'+next.cfg.name+'</span> 移動到落點好接！'+
+          (left.length?'還差 '+left.join('、')+' 沒碰到球':'六個人都碰到球了！'));
+      }else{
+        setHint(lead+'<span class="hl">'+next.cfg.number+'號'+next.cfg.name+'</span> '+
+          (next.cfg.wheelchair?'推著輪椅':'跑')+'向落點圈接球！'+
+          (left.length?'還差 '+left.join('、')+' 沒碰到球':'六個人都碰到球了！'));
+      }
+      var isDrop=(possessionSide==='theirs'&&oppError&&oppError.type==='drop'&&
+                  seqIdx===oppError.atTouch);
+      launchBall(new THREE.Vector3(hs.x,0.36,hs.z),
+        {receiver:next,kind:'pass',error:isDrop?'drop':null,fromPerson:person,
+         minDur:oppExpertStage?2.4:(oppExpert?2.5:2.1),
+         peak:oppExpertStage?1.25:(oppExpert?1.45:1.3)});
+    }
+    return;
+  }
+  /* 本方六人全觸球，10 次內回擊到對方場地 */
+  if(possessionSide==='ours'){
+    var usedOurs=touches;
+    setupPossession('theirs');
+    exchangeCount++;
+    var first=sequence[0], fs=landingSpotFor(first);
+    refreshHUD(first);
+    setHint('打回去了！（我方用了 '+usedOurs+' 次觸球）換<span class="hl">對方接球</span>，他們也要移動到落點、六人全碰！');
+    launchBall(new THREE.Vector3(fs.x,0.36,fs.z),
+      {receiver:first,kind:'returnToOpp',minDur:2.5,peak:1.55,fromPerson:person});
+  }else{
+    var usedTheirs=touches;
+    if(oppError&&oppError.type==='out'){
+      refreshHUD(null);
+      setHint('對方打回來了…<span class="hl">看落點</span>，好像要出界了！');
+      var outX=(Math.random()<0.5?-1:1)*(4.1+Math.random()*0.6);
+      launchBall(new THREE.Vector3(outX,0.36,3.2+Math.random()*2.4),
+        {receiver:null,kind:'outReturn',dur:2.9,peak:1.5,fromPerson:person});
+    }else{
+      setupPossession('ours');
+      var spot2=playerSpot(1.1);
+      refreshHUD(player);
+      if(isExpert()){
+        setHint('對方<span class="hl">'+person.cfg.number+'號'+person.cfg.name+'殺球！</span>看黃色落點圈，移動接球！');
+      }else{
+        setHint('對方六人全碰，用 '+usedTheirs+' 次觸球打回來了！<span class="hl">你接球</span>，再來一次六人接力！');
+      }
+      launchBall(new THREE.Vector3(spot2.x,0.36,spot2.z),
+        {receiver:player,kind:'returnToUs',dur:isExpert()?2.35:2.8,peak:isExpert()?0.95:1.55,fromPerson:person});
+    }
+  }
+}
+function onFlightArrive(){
+  var f=flight;flight=null;landRing.visible=false;
+  trajDots.forEach(function(d){d.visible=false;});
+  ballPos.copy(f.to);
+  if(f.kind==='serveFaultFlight'){
+    handleServeFault(f.faultSide||'theirs',f.faultReason||'對方發球碰網了！');
+    return;
+  }
+  if(f.kind==='setBall'){
+    enterSpikeAim();
+    return;
+  }
+  if(f.kind==='spikeScore'){
+    awardPoint('ours','殺球打向空檔落地，我方得分！');
+    return;
+  }
+  if(f.kind==='spikeNet'){
+    awardPoint('theirs','殺球碰網落在我方！對方得分。');
+    return;
+  }
+  if(f.kind==='spikeOut'){
+    awardPoint('theirs','殺球出界了！對方得分。');
+    return;
+  }
+  if(f.kind==='choose'&&!f.receiver){
+    hideChooseUI();
+    awardPoint('theirs',(isExpert()&&allTouched()&&touches<9&&!extraPass)
+      ?'來不及決定做球員，氣球落在落點圈裡了！對方得分。'
+      :(allTouched()&&!extraPass)
+      ?'來不及決定攻擊者，氣球落在落點圈裡了！對方得分。'
+      :'來不及決定下一位接球的人，氣球落在落點圈裡了！對方得分。');
+    return;
+  }
+  if(f.receiver&&['passChosen','attackChosen','setterChosen','attackToPlayer'].indexOf(f.kind)>=0){
+    hideChooseUI();
+    var lateLabel=f.receiver.cfg.player?'你':f.receiver.cfg.number+'號'+f.receiver.cfg.name;
+    awardPoint('theirs',lateLabel+'來不及趕到落點，氣球落地了！對方得分。下次早一點選人，或選離落點近一點的人喔。');
+    return;
+  }
+  if(f.kind==='attackNet'){
+    awardPoint('theirs','力道太小，球碰網落在我方！對方得分。');
+    return;
+  }
+  if(f.kind==='attackOut'){
+    awardPoint('theirs','力道太大，球出界了！對方得分。');
+    return;
+  }
+  if(f.kind==='faultReturn'){
+    awardPoint('ours','對方還有人沒碰到球就回擊，犯規！我方得分！');
+    return;
+  }
+  if(f.kind==='outReturn'){
+    awardPoint('ours','對方回擊出界！我方得分！');
+    return;
+  }
+  if(f.error==='drop'&&f.receiver){
+    awardPoint('ours',f.receiver.cfg.number+'號'+f.receiver.cfg.name+'漏接了，球落地在界內，我方得分！');
+    return;
+  }
+  if(f.receiver&&f.receiver.cfg.player){
+    hideChooseUI();
+    awardPoint('theirs',f.kind==='serve'
+      ?'你來不及趕到落點，發球落地在界內，對方得分！記得移動到黃色落點圈接球喔。'
+      :'你來不及趕到落點，球落地在界內，對方得分！移動到黃色落點圈、等球落到正前方再擊球。');
+    return;
+  }
+  if(f.receiver){
+    /* AI 接球者沒趕到落點（預定傳球通常都趕得到，這是保底） */
+    if(f.receiver.side==='theirs')
+      awardPoint('ours',f.receiver.cfg.number+'號'+f.receiver.cfg.name+'來不及趕到落點，球落地在界內，我方得分！');
+    else
+      awardPoint('theirs',f.receiver.cfg.number+'號'+f.receiver.cfg.name+'來不及趕到落點，球落地在界內，對方得分。');
+    return;
+  }
+}
+function awardPoint(winner,reason){
+  if(winner==='ours')scoreOurs++;else scoreTheirs++;
+  hideChooseUI();pendingAttacker=null;pendingSetter=null;
+  state='pointEnd';phase='point';
+  endTimer=slowMode?3.0:2.4;
+  landRing.visible=false;targetRing.visible=false;
+  serveRing.visible=false;serveLabel.visible=false;
+  refreshHUD(null);
+  var scoreText='我方 '+scoreOurs+' : '+scoreTheirs+' 對方';
+  showBanner(sideName(winner)+'得分！',reason+'（'+scoreText+'）',winner==='theirs');
+  var nextHint='';
+  if(scoreOurs<WIN_SCORE&&scoreTheirs<WIN_SCORE){
+    var ns=otherSide(servingSide),np=personByNumber(ns,nextServeNum[ns]);
+    nextHint='下一分換邊，由<span class="hl">'+serverLabel(np,ns)+(np.cfg.player?'（你）':'')+'</span>發球。';
+  }
+  setHint(reason+' 目前 <span class="hl">'+scoreText+'</span>。'+nextHint);
+  thud();
+  if(winner==='ours'){
+    cheer();
+    burstConfetti(ballPos.x,1.8,ballPos.z);
+    team.forEach(function(p){p.mesh.userData.celebrate=2.2;});
+  }else{
+    jingleRoll(0.4);
+    opponents.forEach(function(o){o.mesh.userData.celebrate=1.8;});
+  }
+}
+function nextAfterPoint(){
+  hideBanner();
+  if(scoreOurs>=WIN_SCORE||scoreTheirs>=WIN_SCORE){
+    showMatchEnd();
+    return;
+  }
+  servingSide=otherSide(servingSide);      /* 每分換邊發球，兩隊號碼各自1→6接續 */
+  startPoint();
+}
+function showMatchEnd(){
+  hideChooseUI();pendingAttacker=null;pendingSetter=null;
+  state='matchEnd';phase='matchEnd';
+  refreshHUD(null);
+  var won=scoreOurs>scoreTheirs;
+  $('endEmoji').textContent=won?'🏆':'🎈';
+  $('endTitle').textContent=won?'我方獲勝！':'對方獲勝';
+  $('endText').innerHTML='比賽結束，比分 <b>我方 '+scoreOurs+' : '+scoreTheirs+' 對方</b>。<br>'+
+    (won?'太棒了！大家一起碰球、一起得分，這就是氣球排球！'
+        :'差一點點！記得六個人都要碰到球，我們再打一場！');
+  $('endOverlay').hidden=false;
+  if(won){
+    cheer();
+    burstConfetti(0,2.4,2.5);
+    team.forEach(function(p){p.mesh.userData.celebrate=3;});
+  }
+  setHint(won?'🏆 <span class="hl">我方獲勝！</span>先得 5 分！'
+             :'比賽結束，對方先得 5 分。再打一場吧！');
+}
+
+/* 玩家擊球 */
+var hitBtn=$('hitBtn');
+function playerCanHit(){
+  if(state!=='flight'||!flight||flight.receiver!==player)return false;
+  var dx=ballPos.x-player.x,dz=ballPos.z-player.z;
+  return (dx*dx+dz*dz)<2.1*2.1 && ballPos.y<2.6 && flight.t>0.25;
+}
+function hitBtnReady(){
+  if(state==='attackCharge'||state==='spikeTiming'||state==='spikeAim')return true;
+  if(playerCanHit())return true;
+  if(state==='playerServeReady')
+    return Math.hypot(player.tx-player.x,player.tz-player.z)<0.18;
+  if(state==='playerServeToss'){
+    if(isPowerDifficulty())return powerActive;
+    var tp=clamp(1-tossTimer/tossDur,0,1);
+    return tp>=0.30&&tp<=0.86;
+  }
+  return false;
+}
+function tryPlayerHit(){
+  ensureAudio();
+  if(paused||state==='menu'||state==='matchEnd')return;
+  if(state==='spikeAim'){startSpikeDrop(false);return;}
+  if(state==='routeChoose'){
+    setHint('<span class="hl">做球選路線：</span>看對方防守空檔，點左／中／右路！球會等你。');
+    return;
+  }
+  if(state==='setting'){
+    setHint('做球中…攻擊者退到<span class="hl">2.5公尺線後</span>就位！');
+    return;
+  }
+  if(state==='attackCharge'||powerActive){
+    setHint(state==='spikeTiming'
+      ?'粉紅圈碰到<span class="hl">綠圈</span>、力道在綠區時，點一下「殺球」！'
+      :'指標到<span class="hl">綠色區</span>時，點一下「擊球」決定力道！球會等你喔。');
+    return;
+  }
+  if(isChoosing()){
+    setHint(isExpertSetterSelection()
+      ?'<span class="hl">做球！</span>點上方跳動的頭像，選做球員！'
+      :isAttackSelection()
+      ?'<span class="hl">六人全碰到了！</span>點上方跳動的頭像，選攻擊者打過網！'
+      :'<span class="hl">快點選下一位接球的人！</span>點上方頭像、場上球員，或按數字鍵 1–6！');
+    return;
+  }
+  if(state==='playerServeReady'){
+    if(Math.hypot(player.tx-player.x,player.tz-player.z)>=0.18){
+      setHint('你正在<span class="hl">走到發球位置</span>，站好後再按「擊球」拋球！');
+      return;
+    }
+    playerServeTossStart();return;
+  }
+  if(state==='playerServeToss'){
+    if(isPowerDifficulty()){
+      setHint('等球飄到<span class="hl">高處</span>，指標擺動時再點一下決定力道！');
+      return;
+    }
+    playerServeHit(clamp(1-tossTimer/tossDur,0,1));
+    return;
+  }
+  if(state==='flight'&&flight&&flight.receiver===player&&
+     (flight.kind==='attackChosen'||flight.kind==='setterChosen')){
+    /* 你是攻擊者／做球員：移動到落點圈就位後自動進入下一階段，不用先按擊球 */
+    if(receiverArrived(player)&&ballPos.y<2.3){
+      var chosenKind=flight.kind;
+      flight=null;landRing.visible=false;
+      trajDots.forEach(function(d){d.visible=false;});
+      if(chosenKind==='attackChosen')enterAttackWait(player);
+      else enterRouteChoose(player);
+    }else{
+      setHint('自己移動到<span class="hl">黃色落點圈</span>就位，氣球落到你正前方就好！');
+    }
+    return;
+  }
+  player.mesh.userData.hitAnim=1;
+  if(playerCanHit()){
+    var wasAttack=(flight.kind==='attackToPlayer');
+    flight=null;                      /* 按下瞬間立即離手 */
+    trajDots.forEach(function(d){d.visible=false;});
+    landRing.visible=false;hideChooseUI();
+    if(wasAttack)executeAttack(player,POWER_IDEAL);   /* 中級：你打過去 */
+    else touchBall(player);
+    return;
+  }
+  if(state==='serveHold'||state==='serveToss'){
+    if(servingSide==='ours'&&server){
+      setHint('隊友'+server.cfg.number+'號'+server.cfg.name+'正在發球，你先回<span class="hl">防守站位</span>準備接回球！');
+    }else{
+      setHint((server?serverLabel(server,'theirs'):'對方')+'正在發球，先走到<span class="hl">黃色圈圈</span>準備接球！');
+    }
+  }else if(state==='flight'&&flight&&flight.receiver===player){
+    setHint('再靠近一點，站在<span class="hl">黃色圈圈</span>裡等氣球飄下來～');
+  }else if(phase==='theirs'){
+    setHint('現在換<span class="hl">對方接球</span>，看他們六個人接力！');
+  }else if(state==='flight'&&flight&&flight.receiver){
+    setHint('先等 <span class="hl">'+flight.receiver.cfg.number+'號'+flight.receiver.cfg.name+'</span> 碰球喔——同一個人不能連續觸球！');
+  }
+}
+/* ================= 進階力道：指標自動擺動，點一下鎖定 =================
+   攻擊者確定（或發球球到高處）後，氣球停在高處慢速滯空等待，沒有倒數壓力：
+   指標在力道條上慢慢來回擺動，綠色理想區加寬（38%–80%）。
+   點一下擊球鍵 / 力道條 / 空白鍵就鎖定（按住再放開也相容，放開時鎖定）。
+   約 6 秒（慢速模式 9 秒）沒點，風寶自動以理想力道擊出，球絕不落地失分。 */
+function setPowerUI(v){
+  $('powerFill').style.width=(v*100)+'%';
+  $('powerNeedle').style.left=(v*100)+'%';
+}
+function startPower(context){
+  powerActive=true;powerContext=context;
+  powerValue=0;powerDir=1;powerHolding=false;
+  powerDeadline=slowMode?9:6;
+  updatePowerZones(context);
+  setPowerUI(0);
+}
+function lockPower(autoHelp){
+  if(!powerActive)return false;
+  var power=autoHelp?POWER_IDEAL:powerValue, ctx=powerContext;
+  powerActive=false;powerContext=null;powerHolding=false;
+  $('powerWrap').hidden=true;
+  $('hitBtn').textContent='擊球';
+  if(ctx==='spike'&&pendingAttacker){
+    executeSpike(power,autoHelp);
+  }else if(ctx==='attack'&&pendingAttacker){
+    executeAttack(pendingAttacker,power,autoHelp);
+  }else if(ctx==='serve'){
+    playerServeHit(0.5,power);
+    if(autoHelp&&possessionSide==='theirs')
+      setHint('風寶幫你發過去了！換<span class="hl">對方接球</span>——他們也要六人全碰、10 次內打回來！');
+  }
+  return true;
+}
+function updatePower(dt){
+  if(!powerActive||paused)return;
+  var sweep=powerContext==='spike'?(slowMode?1.95:1.55):(slowMode?2.3:1.7);   /* 殺球力道綠區與時機圈重合時刻對齊 */
+  powerValue+=powerDir*dt/sweep;
+  if(powerValue>=1){powerValue=2-powerValue;powerDir=-1;}
+  if(powerValue<=0){powerValue=-powerValue;powerDir=1;}
+  setPowerUI(powerValue);
+  powerDeadline-=dt;
+  if(powerDeadline<=0)lockPower(true);   /* 保底：自動理想力道，絕不落地 */
+}
+/* 按下先記錄、放開鎖定：點一下與按住放開都適用，鎖定時機以放開為準 */
+function powerPointerDown(){
+  if(!powerActive)return false;
+  ensureAudio();powerHolding=true;
+  return true;
+}
+function powerPointerUp(){
+  if(!powerActive||!powerHolding)return false;
+  return lockPower(false);
+}
+hitBtn.addEventListener('pointerdown',function(e){
+  e.preventDefault();
+  try{hitBtn.setPointerCapture(e.pointerId);}catch(err){}
+  if(!powerPointerDown())tryPlayerHit();
+});
+hitBtn.addEventListener('pointerup',function(e){e.preventDefault();powerPointerUp();});
+hitBtn.addEventListener('pointercancel',function(){powerPointerUp();});
+var powerWrapEl=$('powerWrap');
+powerWrapEl.addEventListener('pointerdown',function(e){
+  e.preventDefault();
+  try{powerWrapEl.setPointerCapture(e.pointerId);}catch(err){}
+  if(!powerPointerDown()&&state==='playerServeToss')
+    setHint('等球飄到<span class="hl">高處</span>，指標擺動時再點一下喔！');
+});
+powerWrapEl.addEventListener('pointerup',function(e){e.preventDefault();powerPointerUp();});
+powerWrapEl.addEventListener('pointercancel',function(){powerPointerUp();});
+/* 點 3D 場上球員選人（判定寬容：點到球員附近就算） */
+renderer.domElement.addEventListener('pointerdown',function(e){
+  if(!isChoosing())return;
+  ensureAudio();
+  var best=null,bestDist=88;
+  team.forEach(function(person){
+    var v=new THREE.Vector3(person.x,1.0,person.z).project(camera);
+    if(v.z>1)return;
+    var sx=(v.x*0.5+0.5)*window.innerWidth;
+    var sy=(-v.y*0.5+0.5)*window.innerHeight;
+    var d=Math.hypot(sx-e.clientX,sy-e.clientY);
+    if(d<bestDist){bestDist=d;best=person;}
+  });
+  if(best)selectTeammate(best);
+});
+
+
+/* ================= 操作：搖桿 + 鍵盤 ================= */
+var joyVec={x:0,y:0}, joyActive=false, joyId=null;
+var joyBase=$('joyBase'), joyKnob=$('joyKnob');
+function joyMove(e){
+  var r=joyBase.getBoundingClientRect();
+  var cx=r.left+r.width/2, cy=r.top+r.height/2;
+  var dx=e.clientX-cx, dy=e.clientY-cy;
+  var max=r.width/2-8, len=Math.hypot(dx,dy);
+  if(len>max){dx=dx/len*max;dy=dy/len*max;}
+  joyVec.x=dx/max;joyVec.y=dy/max;
+  joyKnob.style.transform='translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px))';
+}
+joyBase.addEventListener('pointerdown',function(e){
+  ensureAudio();joyActive=true;joyId=e.pointerId;
+  joyBase.setPointerCapture(e.pointerId);joyMove(e);e.preventDefault();
+});
+joyBase.addEventListener('pointermove',function(e){if(joyActive&&e.pointerId===joyId)joyMove(e);});
+function joyEnd(e){
+  if(e.pointerId!==joyId)return;
+  joyActive=false;joyVec.x=0;joyVec.y=0;
+  joyKnob.style.transform='translate(-50%,-50%)';
+}
+joyBase.addEventListener('pointerup',joyEnd);
+joyBase.addEventListener('pointercancel',joyEnd);
+
+var keys={};
+window.addEventListener('keydown',function(e){
+  if(e.code==='Space'){
+    e.preventDefault();
+    if(!e.repeat&&!powerPointerDown())tryPlayerHit();
+  }
+  if(!e.repeat&&state==='routeChoose'){
+    if(e.code==='ArrowLeft'){ensureAudio();chooseRoute(-1,false);}
+    if(e.code==='ArrowUp'){ensureAudio();chooseRoute(0,false);}
+    if(e.code==='ArrowRight'){ensureAudio();chooseRoute(1,false);}
+  }
+  if(!e.repeat&&state==='spikeAim'){
+    if(e.code==='ArrowLeft'){ensureAudio();setSpikeDirection(-1);}
+    if(e.code==='ArrowUp'){ensureAudio();setSpikeDirection(0);}
+    if(e.code==='ArrowRight'){ensureAudio();setSpikeDirection(1);}
+  }
+  if(!e.repeat&&isChoosing()){
+    var numMatch=/^(?:Digit|Numpad)([1-6])$/.exec(e.code);
+    if(numMatch){
+      var target=team.filter(function(p){return p.cfg.number===Number(numMatch[1]);})[0];
+      if(target){ensureAudio();selectTeammate(target);}
+    }
+  }
+  keys[e.code]=true;
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].indexOf(e.code)>=0)e.preventDefault();
+});
+window.addEventListener('keyup',function(e){
+  keys[e.code]=false;
+  if(e.code==='Space')powerPointerUp();
+});
+function inputVec(){
+  var x=joyVec.x,y=joyVec.y;
+  if(keys['ArrowLeft']||keys['KeyA'])x-=1;
+  if(keys['ArrowRight']||keys['KeyD'])x+=1;
+  if(keys['ArrowUp']||keys['KeyW'])y-=1;
+  if(keys['ArrowDown']||keys['KeyS'])y+=1;
+  var len=Math.hypot(x,y);
+  if(len>1){x/=len;y/=len;}
+  return {x:x,y:y};
+}
+
+/* ================= 介面按鈕 ================= */
+$('continuePassBtn').addEventListener('click',function(){ensureAudio();continuePassOnce();});
+document.querySelectorAll('.routeBtn').forEach(function(btn){
+  btn.addEventListener('click',function(){ensureAudio();chooseRoute(Number(btn.getAttribute('data-lane')),false);});
+});
+document.querySelectorAll('.dirBtn').forEach(function(btn){
+  btn.addEventListener('click',function(){ensureAudio();setSpikeDirection(Number(btn.getAttribute('data-lane')));});
+});
+$('spikeStartBtn').addEventListener('click',function(){ensureAudio();startSpikeDrop(false);});
+function syncDifficultyUI(){
+  document.querySelectorAll('[data-diff]').forEach(function(btn){
+    btn.classList.toggle('selected',btn.getAttribute('data-diff')===difficulty);
+  });
+  $('startDiffDesc').textContent=DIFF_INFO[difficulty].desc;
+  $('endDiffDesc').textContent=DIFF_INFO[difficulty].desc;
+  refreshHUD(null);
+}
+document.querySelectorAll('[data-diff]').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    ensureAudio();
+    difficulty=btn.getAttribute('data-diff');
+    syncDifficultyUI();
+    twoBells(0.55);
+  });
+});
+syncDifficultyUI();
+$('startBtn').addEventListener('click',function(){
+  ensureAudio();twoBells(0.7);
+  $('startOverlay').hidden=true;
+  startMatch();
+});
+$('againBtn').addEventListener('click',function(){
+  ensureAudio();twoBells(0.7);
+  $('endOverlay').hidden=true;
+  startMatch();
+});
+/* 回首頁：停止比賽、清掉所有進行中狀態，回到預設開始頁重新選模式。
+   比分、發球輪替（1→6）、觸球與倒數/面板全部重置，不留殘留。 */
+function goHome(){
+  paused=false;
+  state='menu';phase='menu';
+  scoreOurs=0;scoreTheirs=0;
+  servingSide='theirs';possessionSide='ours';
+  nextServeNum={ours:1,theirs:1};serveRotationAdvanced=false;
+  pointNum=0;serveAttempt=1;exchangeCount=0;
+  touches=0;sequence=[];seqIdx=0;flight=null;oppError=null;
+  server=null;serveTimer=0;serveSpot=null;serveTargetSpot=null;
+  tossTimer=0;tossHintShown=false;endTimer=0;contactTimer=0;
+  lastToucher=null;extraPass=false;
+  pendingAttacker=null;pendingSetter=null;hoverSpot=null;
+  routeTimer=0;settingTimer=0;aimTimer=0;spikeTimer=0;attackTimer=0;
+  hideBanner();hideChooseUI();   /* 選人倒數、力道條、攻擊/做球/殺球面板全收起 */
+  landRing.visible=false;targetRing.visible=false;
+  serveRing.visible=false;serveLabel.visible=false;
+  trajDots.forEach(function(d){d.visible=false;});
+  confetti.forEach(function(c){c.life=0;c.mesh.visible=false;});
+  team.concat(opponents).forEach(function(p){
+    p.mesh.userData.celebrate=0;p.mesh.userData.hitAnim=0;
+    if(p.atkLabel)p.atkLabel.visible=false;
+    if(p.setterLabel)p.setterLabel.visible=false;
+  });
+  resetPositions(true);           /* 全員回陣形站位，觸球數歸零 */
+  ballPos.set(player.x+0.5,1.7,player.z-0.6);
+  joyActive=false;joyVec.x=0;joyVec.y=0;
+  joyKnob.style.transform='translate(-50%,-50%)';
+  keys={};
+  $('homeConfirmOverlay').hidden=true;
+  $('endOverlay').hidden=true;
+  $('ruleOverlay').hidden=true;
+  $('startOverlay').hidden=false;
+  syncDifficultyUI();             /* 保留目前難度選擇，可直接改選其他模式 */
+  refreshHUD(null);
+  setHint('我是風寶！小比賽先得 5 分，一起來玩吧！');
+}
+function openHomeConfirm(){
+  if(state==='menu')return;
+  paused=true;                    /* 確認期間暫停比賽，氣球與倒數都不動 */
+  $('homeConfirmText').textContent=
+    '目前比分 我方 '+scoreOurs+' : '+scoreTheirs+' 對方，會清除並回到開始頁重新選難度。';
+  $('homeConfirmOverlay').hidden=false;
+  $('homeCancelBtn').focus();
+}
+function closeHomeConfirm(){
+  $('homeConfirmOverlay').hidden=true;
+  paused=false;                   /* 取消：原地繼續比賽 */
+}
+$('homeBtn').addEventListener('click',function(){ensureAudio();openHomeConfirm();});
+$('homeConfirmBtn').addEventListener('click',function(){ensureAudio();twoBells(0.6);goHome();});
+$('homeCancelBtn').addEventListener('click',function(){ensureAudio();closeHomeConfirm();});
+$('endHomeBtn').addEventListener('click',function(){ensureAudio();twoBells(0.6);goHome();});
+function openRules(){paused=true;$('ruleOverlay').hidden=false;}
+function closeRules(){paused=false;$('ruleOverlay').hidden=true;}
+$('ruleBtn').addEventListener('click',openRules);
+$('startRuleBtn').addEventListener('click',openRules);
+$('endRuleBtn').addEventListener('click',openRules);
+$('ruleCloseBtn').addEventListener('click',closeRules);
+$('viewBtn').addEventListener('click',function(){
+  topView=!topView;
+  this.textContent=topView?'斜視':'俯視';
+  this.classList.toggle('on',topView);
+});
+$('slowBtn').addEventListener('click',function(){
+  slowMode=!slowMode;
+  this.classList.toggle('on',slowMode);
+  if(slowMode)setHint('慢速模式開啟，氣球飄得更慢囉 🐢');
+});
+$('muteBtn').addEventListener('click',function(){
+  muted=!muted;
+  this.textContent=muted?'有聲':'靜音';
+  this.classList.toggle('on',muted);
+  if(!muted){ensureAudio();twoBells(0.6);}
+});
+document.addEventListener('pointerdown',ensureAudio,{once:true});
+
+/* ================= 主迴圈 ================= */
+function resize(){
+  var w=window.innerWidth,h=window.innerHeight;
+  renderer.setSize(w,h);
+  camera.aspect=w/h;
+  camera.fov=(w<h)?62:50;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize',resize);
+resize();
+resetPositions(true);
+ballPos.set(player.x+0.5,1.7,player.z-0.6);
+refreshHUD(null);
+
+var clock=new THREE.Clock();
+var camTarget=new THREE.Vector3(0,0.8,0);
+var tmpV=new THREE.Vector3();
+
+function movePerson(p,dt,speedFactor){
+  var dx=p.tx-p.x,dz=p.tz-p.z;
+  var dist=Math.hypot(dx,dz);
+  var moving=false;
+  if(dist>0.05&&dt>0){
+    var step=Math.min(dist,p.speed*(speedFactor||1)*dt);
+    p.x+=dx/dist*step;p.z+=dz/dist*step;moving=true;
+    var targetAngle=Math.atan2(-(dx/dist),-(dz/dist));
+    p.mesh.rotation.y=lerpAngle(p.mesh.rotation.y,targetAngle,Math.min(1,dt*10));
+    if(p.mesh.userData.wheelSpins){
+      p.mesh.userData.wheelSpins.forEach(function(spin){spin.rotation.z-=step/0.345;});
+    }
+  }else if(state!=='menu'&&state!=='pointEnd'&&state!=='matchEnd'){
+    if(p===server&&(state==='serveHold'||state==='serveToss')){
+      /* 發球者面對球網站好（我方朝 -Z、對方朝 +Z） */
+      p.mesh.rotation.y=lerpAngle(p.mesh.rotation.y,(p.z>0)?0:Math.PI,Math.min(1,dt*8));
+    }else{
+      var bx=ballPos.x-p.x,bz=ballPos.z-p.z;
+      if(Math.hypot(bx,bz)>0.45){
+        p.mesh.rotation.y=lerpAngle(p.mesh.rotation.y,Math.atan2(-bx,-bz),Math.min(1,dt*6));
+      }
+    }
+  }
+  var bob=moving?Math.abs(Math.sin(performance.now()*0.014+p.mesh.userData.bobPhase))*0.07:0;
+  if(p.mesh.userData.celebrate>0){
+    bob=Math.abs(Math.sin(performance.now()*0.012+p.mesh.userData.bobPhase))*0.22;
+  }
+  if(p.cfg.wheelchair)bob*=0.18;   /* 輪椅貼地滑行，輪子不浮起也不沉入 */
+  p.mesh.position.set(p.x,bob,p.z);
+  var leanTarget=moving?(p.cfg.wheelchair?-0.045:-0.11):0;   /* 移動時身體前傾 */
+  p.mesh.rotation.x+=(leanTarget-p.mesh.rotation.x)*Math.min(1,dt*8);
+  animateArms(p,dt,moving);
+}
+function lerpAngle(a,b,t){
+  var d=(b-a)%(Math.PI*2);
+  if(d>Math.PI)d-=Math.PI*2;
+  if(d<-Math.PI)d+=Math.PI*2;
+  return a+d*t;
+}
+function animateArms(p,dt,moving){
+  var u=p.mesh.userData;
+  if(u.hitAnim>0)u.hitAnim=Math.max(0,u.hitAnim-dt*3.6);   /* 快速揮臂、立即離手 */
+  if(u.celebrate>0)u.celebrate=Math.max(0,u.celebrate-dt);
+  var raise=Math.sin(Math.min(1,u.hitAnim)*Math.PI);
+  var cheerRaise=u.celebrate>0?1:0;
+  var swing=moving?Math.sin(performance.now()*0.014+u.bobPhase)*(p.cfg.wheelchair?0.8:0.5):Math.sin(performance.now()*0.002+u.bobPhase)*0.08;
+  u.arms[0].rotation.x=-raise*2.5-cheerRaise*2.7+swing*(1-raise);
+  u.arms[1].rotation.x=-raise*2.5-cheerRaise*2.7-swing*(1-raise);
+  u.arms[0].rotation.z=-0.35-raise*0.25-cheerRaise*0.4;
+  u.arms[1].rotation.z= 0.35+raise*0.25+cheerRaise*0.4;
+}
+
+function update(dt){
+  var now=performance.now()*0.001;
+
+  /* 玩家移動（自己發球準備與拋球時站定） */
+  var playerLocked=(paused||state==='menu'||state==='matchEnd'||
+    state==='playerServeReady'||state==='playerServeToss'||
+    state==='routeChoose'||state==='setting'||state==='spikeAim'||state==='spikeTiming'||
+    (state==='attackCharge'&&pendingAttacker===player));
+  if(!playerLocked){
+    var iv=inputVec();
+    var speed=3.4*(slowMode?0.85:1);
+    if(Math.abs(iv.x)>0.08||Math.abs(iv.y)>0.08){
+      player.x=clamp(player.x+iv.x*speed*dt,-2.85,2.85);
+      player.z=clamp(player.z+iv.y*speed*dt,0.55,6.35);
+      player.tx=player.x;player.tz=player.z;
+      var ang=Math.atan2(-iv.x,-iv.y);
+      player.mesh.rotation.y=lerpAngle(player.mesh.rotation.y,ang,Math.min(1,dt*12));
+      player.mesh.position.y=Math.abs(Math.sin(now*14))*0.07;
+    }else{
+      player.mesh.position.y=player.mesh.userData.celebrate>0
+        ?Math.abs(Math.sin(now*12))*0.22:0;
+      /* 待機時面向氣球 */
+      if(state==='flight'||state==='serveHold'||state==='serveToss'){
+        var bx=ballPos.x-player.x,bz=ballPos.z-player.z;
+        if(Math.hypot(bx,bz)>0.4){
+          player.mesh.rotation.y=lerpAngle(player.mesh.rotation.y,Math.atan2(-bx,-bz),Math.min(1,dt*5));
+        }
+      }
+    }
+    player.mesh.position.x=player.x;
+    player.mesh.position.z=player.z;
+    var playerMoving=Math.abs(iv.x)>0.08||Math.abs(iv.y)>0.08;
+    player.mesh.rotation.x+=((playerMoving?-0.11:0)-player.mesh.rotation.x)*Math.min(1,dt*8);
+    animateArms(player,dt,playerMoving);
+  }else{
+    var playerAutoWalk=false;
+    if((((state==='attackCharge'||state==='setting'||state==='spikeAim'||state==='spikeTiming')&&pendingAttacker===player||
+        (state==='routeChoose'||state==='setting')&&pendingSetter===player)||
+        state==='playerServeReady')&&!paused){
+      /* 你是攻擊者（就位殺球）或輪到你發球：自己走過去，不瞬移 */
+      var adx=player.tx-player.x,adz=player.tz-player.z;
+      var adist=Math.hypot(adx,adz);
+      if(adist>0.06){
+        playerAutoWalk=true;
+        var astep=Math.min(adist,3.3*dt);
+        player.x+=adx/adist*astep;player.z+=adz/adist*astep;
+        player.mesh.rotation.y=lerpAngle(player.mesh.rotation.y,
+          Math.atan2(-adx,-adz),Math.min(1,dt*10));
+      }else{
+        var pbx=ballPos.x-player.x,pbz=ballPos.z-player.z;
+        if(Math.hypot(pbx,pbz)>0.3)
+          player.mesh.rotation.y=lerpAngle(player.mesh.rotation.y,
+            Math.atan2(-pbx,-pbz),Math.min(1,dt*6));
+      }
+    }
+    player.mesh.position.set(player.x,
+      player.mesh.userData.celebrate>0?Math.abs(Math.sin(now*12))*0.22
+        :(playerAutoWalk?Math.abs(Math.sin(now*14))*0.07:0),player.z);
+    player.mesh.rotation.x+=((playerAutoWalk?-0.11:0)-player.mesh.rotation.x)*Math.min(1,dt*8);
+    if((state==='playerServeReady'&&!playerAutoWalk)||state==='playerServeToss'){
+      player.mesh.rotation.y=lerpAngle(player.mesh.rotation.y,0,Math.min(1,dt*8));
+    }
+    animateArms(player,dt,playerAutoWalk);
+  }
+  playerRing.position.set(player.x,0.09,player.z);
+  var ringScale=1+Math.sin(now*5)*0.08;
+  playerRing.scale.set(ringScale,ringScale,1);
+
+  /* AI 移動：接球者移動到落點；持球方其他人留在新位置（只慢慢漂移）；
+     防守方回防守站位；回合之間慢慢走／推回陣形。全部連續移動、不瞬移。 */
+  var moveDt=paused?0:dt;
+  function aiMove(p){
+    var isReceiver=(state==='flight'&&flight&&flight.receiver===p);
+    var isPending=pendingAttacker===p||pendingSetter===p;
+    var isServer=(p===server&&(state==='serveHold'||state==='serveToss'));
+    var factor=1.15;
+    if(isReceiver||isPending){
+      factor=1.15;   /* 趕往落點／就位 */
+    }else if(isServer){
+      factor=1.05;   /* 走到發球位置 */
+    }else if(state==='menu'||state==='matchEnd'){
+      p.tx=p.x;p.tz=p.z;factor=1;
+    }else if(phase==='point'||phase==='serveOurs'||phase==='serveTheirs'){
+      p.tx=p.cfg.home[0];p.tz=p.cfg.home[1];factor=0.62;   /* 回合間慢慢回陣形 */
+    }else if(possessionSide===p.side){
+      /* 持球方：留在接球後的新位置，只朝陣形慢慢漂移 */
+      p.tx=p.x+(p.cfg.home[0]-p.x)*0.08;
+      p.tz=p.z+(p.cfg.home[1]-p.z)*0.08;
+      factor=0.05;
+    }else{
+      var defenseX=(p.side==='theirs'&&isExpert()&&phase==='ours')?(defenseShift[p.cfg.id]||0):0;
+      p.tx=clamp(p.cfg.home[0]+defenseX,-2.7,2.7);
+      p.tz=p.cfg.home[1];
+      factor=0.88;   /* 防守方回站位 */
+    }
+    movePerson(p,moveDt,factor);
+  }
+  team.slice(1).forEach(aiMove);
+  opponents.forEach(aiMove);
+  if(serveRing.visible){
+    var ss=1+Math.sin(now*6)*0.12;
+    serveRing.scale.set(ss,ss,1);
+    serveLabel.position.set(server.x,2.5+Math.sin(now*3)*0.06,server.z);
+  }
+
+  /* 氣球狀態 */
+  prevBallPos.copy(ballPos);
+  if(paused){
+    /* 規則卡開啟時暫停 */
+  }else if(state==='menu'||state==='matchEnd'){
+    if(state==='menu')ballPos.set(player.x+0.55,1.75+Math.sin(now*1.8)*0.12,player.z-0.55);
+    else ballPos.y=Math.max(0.36,ballPos.y-dt*0.35);
+  }else if(state==='playerServeReady'){
+    /* 你持球準備發球 */
+    ballPos.set(player.x+0.42,1.3+Math.sin(now*3.2)*0.03,player.z-0.34);
+  }else if(state==='playerServeToss'){
+    /* 你拋出的球緩緩上升、滯空、再緩緩下降；高處按擊球。
+       進階：球一到高處就停在高處慢速滯空，指標開始擺動，點一下決定力道，
+       不會因來不及操作掉下來（逾時風寶自動以理想力道發出）。 */
+    var ptp=clamp(1-tossTimer/tossDur,0,1);
+    if(isPowerDifficulty()&&ptp>=0.30&&!powerActive){
+      tossTimer=tossDur*0.5;ptp=0.5;              /* 停在最高處等待 */
+      $('powerLabel').textContent='🎈 你發球！點一下「擊球」決定力道！';
+      $('hitBtn').textContent='點一下';
+      startPower('serve');
+      if(!tossHintShown){
+        tossHintShown=true;
+        setHint('就是現在！氣球停在高處等你，指標到<span class="hl">綠色區</span>時點一下「擊球」！');
+      }
+    }
+    ballPos.set(player.x+0.42,
+      1.32+Math.pow(Math.sin(Math.PI*ptp),0.85)*1.5,
+      player.z-0.34-Math.sin(Math.PI*ptp)*0.12);
+    if(isPowerDifficulty()&&powerActive){
+      ballPos.y+=Math.sin(now*3.4)*0.05;          /* 高處慢速飄浮等待 */
+    }else if(!isPowerDifficulty()){
+      if(ptp>=0.30&&ptp<=0.86&&!tossHintShown){
+        tossHintShown=true;
+        setHint('就是現在！按<span class="hl">「擊球」</span>把球打過網！');
+      }
+      tossTimer-=dt;
+      if(tossTimer<=0){
+        serveRing.visible=false;serveLabel.visible=false;targetRing.visible=false;
+        handleServeFault('ours','球掉下來了，沒有擊出！');
+      }
+    }else{
+      tossTimer-=dt;                              /* 進階球上升到高處之前 */
+    }
+  }else if(state==='serveHold'){
+    /* AI 發球員（對方或我方隊友）持球準備，隨即拋球 */
+    var soff=serveBallOffset(servingSide);
+    ballPos.set(server.x+soff.x,1.3+Math.sin(now*4)*0.03,server.z+soff.z);
+    serveTimer-=dt;
+    if(serveTimer<=0){
+      state='serveToss';serveDur=slowMode?1.15:0.9;serveTimer=serveDur;
+      server.mesh.userData.hitAnim=1;jingleRoll(0.45);
+    }
+  }else if(state==='serveToss'){
+    /* 規則：發球必須將球拋至上方再擊球（緩升、滯空） */
+    var tp=clamp(1-serveTimer/serveDur,0,1);
+    var toff=serveBallOffset(servingSide);
+    var netDir=(servingSide==='ours')?-1:1;
+    ballPos.set(server.x+toff.x,
+      1.32+Math.pow(Math.sin(tp*Math.PI*0.62),0.85)*1.2,
+      server.z+toff.z+netDir*tp*0.1);
+    serveTimer-=dt;
+    if(serveTimer<=0)doAIServeHit();
+  }else if(state==='flight'&&flight){
+    /* 飛行中兩顆鈴鐺不規則、稀疏地輕碰，強弱隨氣球速度 */
+    flight.rollTimer-=dt;
+    if(flight.rollTimer<=0){
+      if(Math.random()<0.78)jingleRoll(clamp(ballSpeed/2.6,0.08,1));
+      flight.rollTimer=(0.65+Math.random()*1.25)*(slowMode?1.35:1);
+    }
+    updateFlightRate(dt);   /* 依接球者距離平滑調整飄浮速度，軌跡連續 */
+    flight.t+=dt*flight.rate/flight.dur;
+    if(flight.t>=1){
+      flight.t=1;flightPoint(flight,1,ballPos);
+      onFlightArrive();
+    }else{
+      flightPoint(flight,flight.t,ballPos);
+      if(checkReceiverIntercept()){
+        /* 接球者趕到落點，在好接高度觸球 */
+      }else{
+      for(var i=0;i<TRAJ_N;i++){
+        var tt=flight.t+(1-flight.t)*(i+1)/(TRAJ_N+1);
+        flightPoint(flight,tt,tmpV);
+        trajDots[i].position.copy(tmpV);
+        trajDots[i].visible=true;
+        var s2=1-(i/TRAJ_N)*0.55;
+        trajDots[i].scale.set(s2,s2,s2);
+      }
+      }
+    }
+  }else if(state==='routeChoose'||state==='setting'||state==='spikeAim'||state==='spikeTiming'){
+    if(state==='spikeTiming'){
+      spikeTimer+=dt;
+      var spikeProgress=spikeTimer/SPIKE_DUR;
+      if(hoverSpot){
+        ballPos.set(hoverSpot.x,
+          2.32-clamp(spikeProgress,0,1.08)*0.72+Math.sin(now*3.4)*0.025,
+          hoverSpot.z);
+      }
+      var ringScale=1.85-1.18*clamp(spikeProgress,0,1.08);
+      var idealHalfNow=0.14;   /* 與 executeSpike 相同的固定寬容時機窗 */
+      var inIdeal=Math.abs(spikeProgress-0.72)<=idealHalfNow;
+      $('timingRing').style.transform='translate(-50%,-50%) scale('+ringScale+')';
+      $('timingRing').style.borderColor=inIdeal?'rgba(18,183,106,.98)':'rgba(229,72,124,.95)';
+      $('timingLabel').textContent=inIdeal?'就是現在！點「殺球」！':'粉紅圈碰到綠圈時點「殺球」！';
+      if(spikeProgress>=1.10){
+        powerActive=false;powerContext=null;
+        executeSpike(POWER_IDEAL,true);   /* 逾時保底：普通回擊，不落地 */
+      }
+    }else{
+      if(hoverSpot){
+        tmpV.copy(hoverSpot);tmpV.y+=Math.sin(now*3.4)*0.06;
+        ballPos.lerp(tmpV,Math.min(1,dt*2.6));
+      }
+      if(state==='routeChoose'){
+        routeTimer-=dt;
+        if(routeTimer<=0)chooseRoute(gapLane,true);
+      }else if(state==='setting'){
+        settingTimer-=dt;
+        if(settingTimer<=0)finishSetting();
+      }else if(state==='spikeAim'){
+        aimTimer-=dt;
+        if(aimTimer<=0)startSpikeDrop(true);
+      }
+    }
+  }else if(state==='attackAuto'||state==='attackCharge'){
+    /* 攻擊者就位，氣球飛到他右前方高處慢速滯空等待（不被身體吃掉、絕不落地）。
+       進階沒有倒數：等玩家點一下鎖定力道，逾時由 updatePower 自動理想擊出。 */
+    if(hoverSpot){
+      tmpV.copy(hoverSpot);tmpV.y+=Math.sin(now*3.4)*0.06;
+      ballPos.lerp(tmpV,Math.min(1,dt*(state==='attackCharge'?2.4:3.5)));
+    }
+    if(state==='attackAuto'){
+      attackTimer-=dt;
+      if(attackTimer<=0&&pendingAttacker)executeAttack(pendingAttacker,POWER_IDEAL);
+    }
+  }else if(state==='pointEnd'||state==='serveFault'){
+    ballPos.y=Math.max(0.36,ballPos.y-dt*0.35);   /* 氣球緩緩落地 */
+    endTimer-=dt;
+    if(endTimer<=0){
+      if(state==='serveFault'){serveAttempt=2;setupServe();}
+      else nextAfterPoint();
+    }
+  }
+  if(dt>0)ballSpeed=prevBallPos.distanceTo(ballPos)/dt;
+  balloon.position.copy(ballPos);
+  balloon.rotation.z=Math.sin(now*2.4)*0.14;
+  balloon.rotation.x=Math.cos(now*1.9)*0.1;
+  if(contactTimer>0)contactTimer=Math.max(0,contactTimer-dt);
+  var contactSquash=Math.sin((contactTimer/0.18)*Math.PI)*0.17;  /* 觸球瞬間輕壓、立即彈開 */
+  var squash=1+Math.sin(now*5)*0.02+contactSquash;
+  balloon.scale.set(squash,(1-contactSquash*0.85)/Math.sqrt(squash),squash);
+  ballShadow.position.set(ballPos.x,0.085,ballPos.z);
+  var shScale=clamp(1.25-ballPos.y*0.22,0.45,1.15);
+  ballShadow.scale.set(shScale,shScale,1);
+  ballShadow.material.opacity=clamp(0.38-ballPos.y*0.07,0.12,0.34);
+  if(landRing.visible){
+    var ls=1+Math.sin(now*7)*0.14;
+    landRing.scale.set(ls,ls,1);
+  }
+  landPillar.visible=landRing.visible;
+  landDisc.visible=landRing.visible;
+  if(landRing.visible){
+    landPillar.position.set(landRing.position.x,0.94,landRing.position.z);
+    landDisc.position.set(landRing.position.x,0.088,landRing.position.z);
+    landPillar.material.color.copy(landRing.material.color);
+    landDisc.material.color.copy(landRing.material.color);
+    landPillar.material.opacity=0.15+Math.sin(now*7)*0.04;
+  }
+  if(targetRing.visible){
+    var ts=1+Math.sin(now*6)*0.1;
+    targetRing.scale.set(ts,ts,1);
+  }
+  /* 力道指標自動擺動；逾時自動以理想力道擊出（球不落地） */
+  updatePower(dt);
+  /* 攻擊橫幅與「繼續傳球」按鈕自動顯示管理 */
+  syncAttackUI();
+  syncExpertUI();
+  /* 選人 / 接球倒數條（等力道時不顯示倒數，球會等你） */
+  if(!$('chooseBar').hidden){
+    var hintEl=$('hint');
+    $('chooseBar').style.top=(hintEl.offsetTop+hintEl.offsetHeight+8)+'px';
+    var frac=1,remainSec=99;
+    if(state==='flight'&&flight){
+      frac=1-flight.t;remainSec=frac*flight.dur/Math.max(flight.rate,0.05);
+    }
+    $('chooseFill').style.width=(clamp(frac,0,1)*100)+'%';
+    $('chooseBar').classList.toggle('urgent',remainSec<1.15);
+    if(state==='flight'&&flight){
+      if(flight.kind==='choose'&&!flight.receiver){
+        landRing.material.color.set(remainSec<1.15?0xe03131:0xffd93d);
+      }else if(flight.receiver){
+        landRing.material.color.set(remainSec<1.0?0xe03131:
+          flight.receiver.cfg.player?0xffd93d:0x12b76a);
+      }
+    }
+  }
+  hitBtn.classList.toggle('ready',hitBtnReady());
+
+  /* 紙花 */
+  confetti.forEach(function(c){
+    if(c.life<=0)return;
+    c.life-=dt;
+    if(c.life<=0){c.mesh.visible=false;return;}
+    c.vel.y-=3.2*dt;c.vel.multiplyScalar(1-0.6*dt);
+    c.mesh.position.addScaledVector(c.vel,dt);
+    if(c.mesh.position.y<0.1)c.mesh.position.y=0.1;
+    c.mesh.rotation.x+=c.rot.x*dt;c.mesh.rotation.y+=c.rot.y*dt;c.mesh.rotation.z+=c.rot.z*dt;
+  });
+
+  /* 鏡頭 */
+  var portrait=window.innerWidth<window.innerHeight;
+  var desired,look;
+  if(topView){
+    desired=tmpV.set(0,portrait?17.5:15,portrait?5.5:4.5).clone();
+    look=new THREE.Vector3(0,0,0.3);
+  }else{
+    var fx=clamp(ballPos.x*0.28,-1.6,1.6);
+    desired=new THREE.Vector3(
+      portrait?fx+2.6:fx+2.4,
+      portrait?12.2:7.6,
+      portrait?18.2:12.6);
+    look=new THREE.Vector3(fx*0.7,0.4,portrait?-1.1:-0.9);
+  }
+  camera.position.lerp(desired,Math.min(1,dt*2.4));
+  camTarget.lerp(look,Math.min(1,dt*3));
+  camera.lookAt(camTarget);
+}
+
+function loop(){
+  requestAnimationFrame(loop);
+  try{
+    var dt=Math.min(clock.getDelta(),0.05)*timeScale;
+    update(dt);
+    renderer.render(scene,camera);
+  }catch(err){
+    errBox.style.display='block';
+    errBox.textContent='哎呀，畫面出了點問題：'+(err&&err.message?err.message:err);
+  }
+}
+loop();
+
+/* 模擬驗證用介面（無畫面元素）：供自動化檢查落點移動邏輯 */
+window.__bv={
+  snapshot:function(){
+    function pack(p){return {n:p.cfg.number,name:p.cfg.name,x:p.x,z:p.z,tx:p.tx,tz:p.tz,
+      touches:p.touches,wheelchair:!!p.cfg.wheelchair,player:!!p.cfg.player};}
+    return {state:state,phase:phase,difficulty:difficulty,touches:touches,
+      scoreOurs:scoreOurs,scoreTheirs:scoreTheirs,gapLane:gapLane,
+      hint:hintText.textContent,
+      ball:{x:ballPos.x,y:ballPos.y,z:ballPos.z},
+      flight:flight?{kind:flight.kind,t:flight.t,rate:flight.rate,dur:flight.dur,
+        landing:{x:flight.to.x,z:flight.to.z},
+        receiver:flight.receiver?flight.receiver.cfg.number:null}:null,
+      team:team.map(pack),opponents:opponents.map(pack)};
+  },
+  start:function(diff){
+    difficulty=diff||'medium';syncDifficultyUI();
+    $('startOverlay').hidden=true;$('endOverlay').hidden=true;
+    startMatch();
+  },
+  forceChoose:function(x,z,opts){
+    opts=opts||{};
+    difficulty=opts.difficulty||difficulty;syncDifficultyUI();
+    $('startOverlay').hidden=true;$('endOverlay').hidden=true;hideBanner();hideChooseUI();
+    setupPossession('ours');
+    var passer=personByNumber('ours',opts.passer||3);
+    touches=opts.touches||1;
+    team.forEach(function(p){p.touches=opts.allTouched?1:(p===passer?1:0);});
+    if(opts.allTouched)touches=opts.touches||6;
+    lastToucher=passer;seqIdx=touches;
+    ballPos.set(passer.x+0.4,1.62,passer.z-0.3);
+    launchChoose(passer,{x:x,z:z});
+  },
+  select:function(num){selectTeammate(personByNumber('ours',num));},
+  setFlightT:function(t){if(flight){flight.t=t;flightPoint(flight,t,ballPos);}},
+  setPerson:function(side,num,x,z){
+    var p=personByNumber(side,num);p.x=p.tx=x;p.z=p.tz=z;p.mesh.position.set(x,0,z);
+  },
+  chooseRoute:function(lane){chooseRoute(lane,false);},
+  spikeStart:function(){startSpikeDrop(false);},
+  spikeHitIdeal:function(){
+    spikeTimer=SPIKE_DUR*0.72;powerValue=POWER_IDEAL;
+    if(powerActive)lockPower(false);
+  },
+  hit:function(){tryPlayerHit();},
+  goHome:function(){goHome();},
+  setTimeScale:function(v){timeScale=v||1;}
+};
+})();
+</script>
+</body>
+</html>

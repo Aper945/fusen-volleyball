@@ -89,25 +89,36 @@
     font-size:15px;white-space:nowrap;padding:6px 12px}
   #homeBtn:active{transform:scale(.96)}
 
-  /* ---------- 風寶 hint ---------- */
-  #hint{position:fixed;left:50%;transform:translateX(-50%);z-index:10;pointer-events:none;
-    top:calc(148px + env(safe-area-inset-top,0px));
-    display:flex;align-items:center;gap:10px;width:max-content;max-width:min(94vw,540px);
-    background:rgba(255,255,255,.9);border-radius:999px;padding:6px 18px 6px 7px;
-    box-shadow:0 6px 20px rgba(23,58,77,.22)}
-  #hint svg{flex:none}
-  #hintText{font-size:19px;font-weight:900;line-height:1.3}
+  /* ---------- 風寶 hint ----------
+     小泡泡貼畫面下緣中央（搖桿與擊球鈕之間的上方），半透明、字級縮小，
+     不再橫跨上半畫面遮住對方半場與來球路徑；顯示數秒後自動縮小淡出，
+     點泡泡可再展開。其他面板出現時自動往上讓位，仍只佔我方前景區。 */
+  #hint{position:fixed;left:50%;transform:translateX(-50%);z-index:10;pointer-events:auto;cursor:pointer;
+    bottom:calc(150px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    display:flex;align-items:center;gap:7px;width:max-content;max-width:min(72vw,430px);
+    background:rgba(255,255,255,.82);border-radius:20px;padding:5px 14px 5px 6px;
+    box-shadow:0 4px 14px rgba(23,58,77,.18);
+    transition:opacity .5s ease,transform .5s ease,bottom .3s ease}
+  #hint svg{flex:none;width:30px;height:34px}
+  #hintText{font-size:15px;font-weight:900;line-height:1.35}
   #hintText .hl{color:#e5487c}
+  #hint.mini{opacity:.55;transform:translateX(-50%) scale(.86)}
+  body:has(#chooseBar:not([hidden])) #hint,
+  body:has(#attackBanner:not([hidden])) #hint{
+    bottom:calc(222px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  body:has(#powerWrap:not([hidden])) #hint,
+  body:has(.expertPanel:not([hidden])) #hint{
+    bottom:calc(288px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 
   /* ---------- 得分橫幅 ---------- */
-  #pointBanner{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%);z-index:15;
-    pointer-events:none;text-align:center;background:rgba(255,255,255,.96);
-    border-radius:26px;box-shadow:0 14px 40px rgba(23,58,77,.3);
-    padding:16px 34px;max-width:min(92vw,520px);animation:pointPop .35s ease-out}
+  #pointBanner{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);z-index:15;
+    pointer-events:none;text-align:center;background:rgba(255,255,255,.9);
+    border-radius:22px;box-shadow:0 10px 30px rgba(23,58,77,.26);
+    padding:12px 26px;max-width:min(84vw,440px);animation:pointPop .35s ease-out}
   #pointBanner[hidden]{display:none}
-  #pointTitle{font-size:34px;font-weight:900;color:#e5487c;line-height:1.2}
+  #pointTitle{font-size:28px;font-weight:900;color:#e5487c;line-height:1.2}
   #pointTitle.theirs{color:#f2762e}
-  #pointReason{font-size:17px;font-weight:800;color:#2c4a5c;line-height:1.5;margin-top:4px}
+  #pointReason{font-size:15px;font-weight:800;color:#2c4a5c;line-height:1.5;margin-top:4px}
   @keyframes pointPop{0%{transform:translate(-50%,-50%) scale(.8);opacity:0}
     100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
   @media (max-width:640px){
@@ -183,12 +194,12 @@
 
   /* ---------- 選人倒數 / 攻擊橫幅 / 力道條 ---------- */
   #chooseBar{position:fixed;left:50%;transform:translateX(-50%);z-index:11;pointer-events:none;
-    top:calc(208px + env(safe-area-inset-top,0px));width:min(400px,86vw);
-    background:rgba(255,255,255,.9);border-radius:999px;padding:6px 12px 8px;
-    box-shadow:0 6px 18px rgba(23,58,77,.25);text-align:center}
+    bottom:calc(150px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));width:min(360px,78vw);
+    background:rgba(255,255,255,.85);border-radius:999px;padding:5px 12px 7px;
+    box-shadow:0 4px 14px rgba(23,58,77,.2);text-align:center}
   #chooseBar[hidden]{display:none}
-  #chooseLabel{font-size:14.5px;font-weight:900;color:#c2255c;line-height:1.25}
-  #chooseTrack{height:12px;border-radius:999px;background:#e3edf3;margin-top:4px;overflow:hidden}
+  #chooseLabel{font-size:13.5px;font-weight:900;color:#c2255c;line-height:1.25}
+  #chooseTrack{height:10px;border-radius:999px;background:#e3edf3;margin-top:4px;overflow:hidden}
   #chooseFill{height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,#ffd93d,#ff8fb3)}
   #chooseBar.urgent #chooseFill{background:linear-gradient(90deg,#e03131,#f2762e)}
   /* 六人全碰後自動出現的攻擊/做球橫幅：貼在畫面下緣操作區、縮小半透明，
@@ -196,7 +207,7 @@
   #attackBanner{position:fixed;left:50%;transform:translateX(-50%);z-index:14;
     bottom:calc(148px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     pointer-events:none;text-align:center;max-width:min(92vw,520px);
-    background:linear-gradient(180deg,rgba(255,127,168,.94),rgba(229,72,124,.94));color:#fff;
+    background:linear-gradient(180deg,rgba(255,127,168,.88),rgba(229,72,124,.88));color:#fff;
     border:3px solid rgba(255,255,255,.9);border-radius:999px;padding:9px 24px;
     font-size:23px;font-weight:900;line-height:1.3;letter-spacing:1px;
     box-shadow:0 10px 28px rgba(229,72,124,.45);animation:attackPop .35s ease-out}
@@ -215,7 +226,7 @@
   #continuePassBtn:active{transform:scale(.96)}
   #powerWrap{position:fixed;left:50%;transform:translateX(-50%);z-index:12;
     bottom:calc(146px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    width:min(520px,92vw);background:rgba(255,255,255,.9);border-radius:22px;
+    width:min(500px,92vw);background:rgba(255,255,255,.86);border-radius:22px;
     padding:8px 14px 10px;box-shadow:0 10px 28px rgba(23,58,77,.32);text-align:center;touch-action:none}
   #powerWrap[hidden]{display:none}
   #powerLabel{font-size:18px;font-weight:900;color:#173a4d}
@@ -245,7 +256,7 @@
      做球/殺球面板縮小、半透明、貼近畫面下緣操作區。 */
   .expertPanel{position:fixed;left:50%;transform:translateX(-50%);z-index:12;
     bottom:calc(146px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    width:min(520px,94vw);background:rgba(255,255,255,.9);border-radius:22px;
+    width:min(500px,94vw);background:rgba(255,255,255,.86);border-radius:22px;
     padding:7px 10px 9px;box-shadow:0 10px 28px rgba(23,58,77,.32);text-align:center}
   .expertPanel[hidden]{display:none}
   .expertTitle{font-size:16px;font-weight:900;color:#173a4d;margin-bottom:5px}
@@ -290,9 +301,17 @@
     .avatar{width:46px}
     .avatar .face{width:36px;height:36px;font-size:15px;border-width:2px}
     .avatar .name{font-size:10.5px}
-    #hint{top:calc(196px + env(safe-area-inset-top,0px));padding-right:16px;max-width:94vw}
-    #hintText{font-size:15.5px}
-    #chooseBar{top:calc(254px + env(safe-area-inset-top,0px))}
+    #hint{bottom:calc(134px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+      max-width:min(64vw,340px);padding:4px 11px 4px 5px;border-radius:16px}
+    #hint svg{width:26px;height:30px}
+    #hintText{font-size:13.5px}
+    body:has(#chooseBar:not([hidden])) #hint,
+    body:has(#attackBanner:not([hidden])) #hint{
+      bottom:calc(200px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    body:has(#powerWrap:not([hidden])) #hint,
+    body:has(.expertPanel:not([hidden])) #hint{
+      bottom:calc(262px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    #chooseBar{bottom:calc(134px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));width:min(330px,76vw)}
     #choiceBtns{bottom:calc(208px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
     #attackBanner{font-size:18px;padding:8px 16px;bottom:calc(136px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
     #attackBanner small{font-size:12.5px}
@@ -342,6 +361,10 @@
     .ghostBtn{min-height:44px;font-size:15px;margin-top:8px}
     #endEmoji{font-size:36px}
     #endRecap{font-size:13.5px;line-height:1.6;padding:9px 14px;margin-top:8px}
+  }
+  @media (min-width:641px) and (max-width:1024px){
+    #hint{max-width:min(58vw,400px)}
+    #hintText{font-size:14.5px}
   }
 </style>
 </head>
@@ -551,7 +574,20 @@ var slowMode=false, muted=false, topView=false, paused=false, timeScale=1;
 
 function $(id){return document.getElementById(id);}
 var hintText=$('hintText');
-function setHint(html){hintText.innerHTML=html;}
+var hintEl=$('hint'),hintTimer=null;
+function armHintShrink(){
+  if(hintTimer)clearTimeout(hintTimer);
+  hintTimer=setTimeout(function(){hintEl.classList.add('mini');},3600);
+}
+function setHint(html){
+  hintText.innerHTML=html;
+  hintEl.classList.remove('mini');
+  armHintShrink();
+}
+hintEl.addEventListener('click',function(){
+  hintEl.classList.remove('mini');
+  armHintShrink();
+});
 
 /* ================= 音效：氣球內兩顆鈴鐺（物理感合成） =================
    每顆鈴鐺以模態合成：多個非諧和泛音（inharmonic partials）各自快速衰減，

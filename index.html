@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
 <meta name="color-scheme" content="light" />
 <link rel="icon" href="data:," />
-<title>氣球排球小比賽</title>
+<title>氣球排球</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   /* 防誤觸縮放：遊戲畫面不捲動、無橡皮筋，觸控手勢全交給遊戲操作
@@ -388,7 +388,7 @@
 <div id="hud">
   <div id="hudRow">
     <div class="panel" id="scorePanel">
-      <div id="matchLabel">🏐 小比賽・先得 5 分</div>
+      <div id="matchLabel">🏐 氣球排球・先得 5 分</div>
       <div id="matchScore"><span class="ours">我方 <b id="scoreOurs">0</b></span><span class="colon">:</span><span class="theirs"><b id="scoreTheirs">0</b> 對方</span></div>
       <div id="serveLine">🎈 <b id="serveSide">對方1號大山發球</b></div>
       <div id="nextServeLine">下一位：<span id="nextServe">我方1號大樹</span></div>
@@ -416,7 +416,7 @@
     <path d="M20 41 L26 41 L23 46 Z" fill="#e5487c"/>
     <path d="M23 46 q-3 3 0 6" stroke="#e5487c" stroke-width="2" fill="none" stroke-linecap="round"/>
   </svg>
-  <div id="hintText">我是風寶！小比賽先得 5 分，一起來玩吧！</div>
+  <div id="hintText">我是風寶！這場先得 5 分，一起來玩吧！</div>
 </div>
 
 <div id="pointBanner" hidden role="status" aria-live="polite">
@@ -485,7 +485,7 @@
         <path d="M23 46 q-3 3 0 6" stroke="#e5487c" stroke-width="2" fill="none" stroke-linecap="round"/>
       </svg>
     </div>
-    <h1>氣球<span class="pink">排球</span>小比賽</h1>
+    <h1>氣球<span class="pink">排球</span></h1>
     <p class="sub">我是風寶！<b>先得 5 分</b>就獲勝，你是<b>藍色背心 2 號</b>小安<br>雙方依<b>1→6號</b>輪流發球，每得一分換邊：對方1號→我方1號→對方2號→我方2號（你）…<br>專家級再學比賽常見的<b>運球（傳高、好接）→做球→殺球</b></p>
     <div class="steps">
       <div class="step"><div class="ico">🎈</div><div class="t">1. 1→6輪流發球</div><div class="d">站2.5m線後發球<br>輪椅不受限・第二次機會</div></div>
@@ -556,7 +556,7 @@
       🌏 氣球排球 1989 年起源於日本北九州市，源於身心障礙者希望能與非身心障礙者一起運動的心願——所以大家一起碰球，就是這項運動最重要的精神！<br><br>
       🎮 四種難度：<b>初級</b>隊友自動接力，每次傳球落點圈先出現，接球的隊友自己跑（輪椅推）到落點接球；<b>中級</b>每次觸球後氣球飄向落點圈，你自己點選下一位接球的人（點頭像、點場上球員或按數字鍵 1–6），他會移動到落點接球，球不會突然出現在他頭上。選到自己（2 號）時，自己移動到落點圈按擊球。太慢沒選、選太晚或選離落點太遠的人來不及趕到、選到剛碰過的人（連續觸球）或已碰 2 次的人，都會失分；氣球滯空會依接球者距離自動拉長，選得及時就接得到。<b>六人全碰後會自動進入攻擊</b>，點選攻擊者，他移動到落點接球後打過網；<b>進階</b>一樣自己選人，攻擊者就位後氣球停在他前方等你，<b>點一下擊球</b>決定力道（綠色區剛剛好，太小碰網、太大出界），太久沒點風寶會幫你打過去。想多傳一球找機會，攻擊時按下方小小的「繼續傳球」即可，傳完會自動回到攻擊。進階發球同樣點一下決定力道。<br><br>
       🏆 <b>專家級「運球—做球—殺球」</b>：這是真實比賽常見的進攻模式。<b>運球</b>時六人傳球讓全員觸球，重點是<b>把球傳得高、慢慢飄向落點圈，讓隊友好接球</b>；你點選下一位接球的人，他自己跑（輪椅球員推輪椅）到落點接球，選人時間很寬裕；六人全碰後自動<b>做球</b>，先點選做球員，他移動到落點接球後，再選左／中／右攻擊路線，做球員把球做高送到網前，攻擊者移動到 2.5 公尺線後就位；最後<b>殺球</b>先調方向（不倒數），再按「落球殺球」，氣球落下時看粉紅時機圈碰到綠圈、力道指標在綠區，點一下出手。殺向空檔容易得分，打向防守球員可能被接起，太早／太晚或力道不對會碰網或出界。做球與殺球都計入 10 次與每人 2 次限制；觸球數不夠完成做球＋殺球時，會改為直接回擊保底。每個階段一次只做一個決定；做球／殺球階段太久沒操作風寶會幫忙，但運球選人選太晚、或選離落點太遠的人，仍可能來不及趕到落點而落地失分。<br><br>
-      🎮 這個小比賽是教學簡化版：<b>先得 5 分</b>獲勝、雙方<b>依 1–6 號輪流發球，得分後換邊</b>，讓你練習發球和接球。正式比賽是 15 分鐘、先得 15 分；進階犯規先不在遊戲裡判罰。
+      🎮 這個遊戲是教學簡化版：<b>先得 5 分</b>獲勝、雙方<b>依 1–6 號輪流發球，得分後換邊</b>，讓你練習發球和接球。正式比賽是 15 分鐘、先得 15 分；進階犯規先不在遊戲裡判罰。
     </div>
     <button class="bigBtn" id="ruleCloseBtn" type="button">知道了！</button>
   </div>
@@ -1292,7 +1292,7 @@ function refreshHUD(nextPerson){
   });
 }
 
-/* ================= 遊戲狀態：完整小比賽 =================
+/* ================= 遊戲狀態：完整比賽 =================
    先得 5 分獲勝（教學簡化；正式比賽 15 分鐘／先得 15 分）。
    發球輪替：雙方各自依背號 1→2→3→4→5→6 輪流發球（6 號後回到 1 號），
    有一邊得分後換邊發球。例如對方1號→我方1號→對方2號→我方2號（玩家）
@@ -2862,7 +2862,7 @@ function goHome(){
   $('startOverlay').hidden=false;
   syncDifficultyUI();             /* 保留目前難度選擇，可直接改選其他模式 */
   refreshHUD(null);
-  setHint('我是風寶！小比賽先得 5 分，一起來玩吧！');
+  setHint('我是風寶！這場先得 5 分，一起來玩吧！');
 }
 function openHomeConfirm(){
   if(state==='menu')return;

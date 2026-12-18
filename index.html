@@ -114,24 +114,26 @@
      得分／犯規原因改由得分橫幅的短句說明。 */
   #hint[hidden]{display:none}
   #hint{position:fixed;left:50%;transform:translateX(-50%);z-index:10;pointer-events:auto;cursor:pointer;
-    bottom:calc(150px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    display:flex;align-items:center;gap:7px;width:max-content;max-width:min(72vw,430px);
-    background:rgba(255,255,255,.82);border-radius:20px;padding:5px 14px 5px 6px;
+    top:calc(128px + env(safe-area-inset-top,0px));
+    display:flex;align-items:center;gap:7px;width:max-content;max-width:min(66vw,580px);
+    background:rgba(255,255,255,.88);border-radius:18px;padding:4px 14px 4px 6px;
     box-shadow:0 4px 14px rgba(23,58,77,.18);
-    transition:opacity .5s ease,transform .5s ease,bottom .3s ease}
+    transition:opacity .5s ease,transform .5s ease,top .3s ease}
   #hint svg{flex:none;width:30px;height:34px}
   #hintText{font-size:15px;font-weight:900;line-height:1.35}
   #hintText .hl{color:#e5487c}
   #hint.mini{opacity:.55;transform:translateX(-50%) scale(.86)}
-  body:has(#chooseBar:not([hidden])) #hint,
-  body:has(#attackBanner:not([hidden])) #hint{
-    bottom:calc(222px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-  body:has(#powerWrap:not([hidden])) #hint,
-  body:has(.expertPanel:not([hidden])) #hint{
-    bottom:calc(288px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  /* 面板出現時改由面板往下排在訊息框下方，訊息框固定在上方不移動 */
+
+  body:has(#hint:not([hidden])) #attackBanner,
+  body:has(#hint:not([hidden])) #powerWrap,
+  body:has(#hint:not([hidden])) .expertPanel{
+    top:calc(190px + env(safe-area-inset-top,0px))}
+  body:has(#hint:not([hidden])) #choiceBtns{
+    top:calc(268px + env(safe-area-inset-top,0px))}
 
   /* ---------- 得分橫幅 ---------- */
-  #pointBanner{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);z-index:15;
+  #pointBanner{position:fixed;left:50%;top:19%;transform:translate(-50%,-50%);z-index:15;
     pointer-events:none;text-align:center;background:rgba(255,255,255,.9);
     border-radius:22px;box-shadow:0 10px 30px rgba(23,58,77,.26);
     padding:12px 26px;max-width:min(84vw,440px);animation:pointPop .35s ease-out}
@@ -142,7 +144,7 @@
   @keyframes pointPop{0%{transform:translate(-50%,-50%) scale(.8);opacity:0}
     100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
   @media (max-width:640px){
-    #pointBanner{padding:12px 20px;top:38%}
+    #pointBanner{padding:10px 18px;top:24%}
     #pointTitle{font-size:26px}
     #pointReason{font-size:15px}
   }
@@ -169,8 +171,9 @@
   #hitBtn.ready{animation:hitPulse .7s infinite}
   @keyframes hitPulse{0%,100%{box-shadow:0 8px 22px rgba(229,72,124,.5),0 0 0 0 rgba(255,217,61,.9)}
     50%{box-shadow:0 8px 22px rgba(229,72,124,.5),0 0 0 18px rgba(255,217,61,0)}}
-  #keyHint{align-self:center;background:rgba(23,58,77,.55);color:#fff;font-size:13px;font-weight:700;
-    padding:7px 14px;border-radius:999px}
+  #keyHint{position:fixed;left:10px;top:calc(128px + env(safe-area-inset-top,0px));z-index:9;
+    background:rgba(23,58,77,.5);color:#fff;font-size:12px;font-weight:700;
+    padding:5px 11px;border-radius:999px;pointer-events:none}
   @media (pointer:coarse){#keyHint{display:none}}
 
   /* ---------- overlays ---------- */
@@ -219,7 +222,7 @@
 
   /* ---------- 選人倒數 / 攻擊橫幅 / 力道條 ---------- */
   #chooseBar{position:fixed;left:50%;transform:translateX(-50%);z-index:11;pointer-events:none;
-    bottom:calc(150px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));width:min(360px,78vw);
+    top:calc(128px + env(safe-area-inset-top,0px));width:min(360px,78vw);
     background:rgba(255,255,255,.85);border-radius:999px;padding:5px 12px 7px;
     box-shadow:0 4px 14px rgba(23,58,77,.2);text-align:center}
   #chooseBar[hidden]{display:none}
@@ -230,7 +233,7 @@
   /* 六人全碰後自動出現的攻擊/做球橫幅：貼在畫面下緣操作區、縮小半透明，
      不擋點擊，也不遮住氣球的飛行路徑與落點 */
   #attackBanner{position:fixed;left:50%;transform:translateX(-50%);z-index:14;
-    bottom:calc(148px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    top:calc(128px + env(safe-area-inset-top,0px));
     pointer-events:none;text-align:center;max-width:min(92vw,520px);
     background:linear-gradient(180deg,rgba(255,127,168,.88),rgba(229,72,124,.88));color:#fff;
     border:3px solid rgba(255,255,255,.9);border-radius:999px;padding:9px 24px;
@@ -242,7 +245,7 @@
     100%{transform:translateX(-50%) scale(1);opacity:1}}
   /* 次要的「繼續傳球」按鈕：小、不搶焦點，預設永遠是攻擊 */
   #choiceBtns{position:fixed;left:50%;transform:translateX(-50%);z-index:12;
-    bottom:calc(234px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    top:calc(206px + env(safe-area-inset-top,0px));
     display:flex;justify-content:center;width:min(460px,94vw);pointer-events:none}
   #choiceBtns[hidden]{display:none}
   #continuePassBtn{pointer-events:auto;min-height:46px;padding:8px 22px;border-radius:999px;
@@ -250,7 +253,7 @@
     border:3px solid #b9cfdb;box-shadow:0 5px 16px rgba(23,58,77,.25)}
   #continuePassBtn:active{transform:scale(.96)}
   #powerWrap{position:fixed;left:50%;transform:translateX(-50%);z-index:12;
-    bottom:calc(146px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    top:calc(128px + env(safe-area-inset-top,0px));
     width:min(500px,92vw);background:rgba(255,255,255,.86);border-radius:22px;
     padding:8px 14px 10px;box-shadow:0 10px 28px rgba(23,58,77,.32);text-align:center;touch-action:none}
   #powerWrap[hidden]{display:none}
@@ -280,7 +283,7 @@
      運球階段沒有任何面板框（傳高好接、只點選下一位），畫面不擋來球；
      做球/殺球面板縮小、半透明、貼近畫面下緣操作區。 */
   .expertPanel{position:fixed;left:50%;transform:translateX(-50%);z-index:12;
-    bottom:calc(146px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    top:calc(128px + env(safe-area-inset-top,0px));
     width:min(500px,94vw);background:rgba(255,255,255,.86);border-radius:22px;
     padding:7px 10px 9px;box-shadow:0 10px 28px rgba(23,58,77,.32);text-align:center}
   .expertPanel[hidden]{display:none}
@@ -326,23 +329,23 @@
     .avatar{width:46px}
     .avatar .face{width:36px;height:36px;font-size:15px;border-width:2px}
     .avatar .name{font-size:10.5px}
-    #hint{bottom:calc(134px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-      max-width:min(64vw,340px);padding:4px 11px 4px 5px;border-radius:16px}
+    #hint{top:calc(192px + env(safe-area-inset-top,0px));
+      max-width:min(94vw,430px);padding:4px 11px 4px 5px;border-radius:16px}
     #hint svg{width:26px;height:30px}
     #hintText{font-size:13.5px}
-    body:has(#chooseBar:not([hidden])) #hint,
-    body:has(#attackBanner:not([hidden])) #hint{
-      bottom:calc(200px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-    body:has(#powerWrap:not([hidden])) #hint,
-    body:has(.expertPanel:not([hidden])) #hint{
-      bottom:calc(262px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-    #chooseBar{bottom:calc(134px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));width:min(330px,76vw)}
-    #choiceBtns{bottom:calc(208px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-    #attackBanner{font-size:18px;padding:8px 16px;bottom:calc(136px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    #chooseBar{top:calc(192px + env(safe-area-inset-top,0px));width:min(330px,84vw)}
+    #choiceBtns{top:calc(262px + env(safe-area-inset-top,0px))}
+    #attackBanner{font-size:18px;padding:8px 16px;top:calc(192px + env(safe-area-inset-top,0px))}
+    body:has(#hint:not([hidden])) #attackBanner,
+    body:has(#hint:not([hidden])) #powerWrap,
+    body:has(#hint:not([hidden])) .expertPanel{
+      top:calc(248px + env(safe-area-inset-top,0px))}
+    body:has(#hint:not([hidden])) #choiceBtns{
+      top:calc(318px + env(safe-area-inset-top,0px))}
     #attackBanner small{font-size:12.5px}
     #continuePassBtn{font-size:15px;min-height:44px}
-    #powerWrap{bottom:calc(136px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-    .expertPanel{bottom:calc(136px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));padding:7px 8px 8px}
+    #powerWrap{top:calc(192px + env(safe-area-inset-top,0px))}
+    .expertPanel{top:calc(192px + env(safe-area-inset-top,0px));padding:7px 8px 8px}
     .expertTitle{font-size:14.5px}
     .expertBtn{min-height:48px;font-size:16px}
     .expertBtn small{font-size:11.5px}
@@ -390,8 +393,14 @@
     #endRecap{font-size:13.5px;line-height:1.6;padding:9px 14px;margin-top:8px}
   }
   @media (min-width:641px) and (max-width:1024px){
-    #hint{max-width:min(58vw,400px)}
+    #hint{top:calc(122px + env(safe-area-inset-top,0px));max-width:min(72vw,520px)}
     #hintText{font-size:14.5px}
+    #chooseBar,#attackBanner,#powerWrap,.expertPanel{top:calc(122px + env(safe-area-inset-top,0px))}
+    #choiceBtns{top:calc(198px + env(safe-area-inset-top,0px))}
+    body:has(#hint:not([hidden])) #attackBanner,
+    body:has(#hint:not([hidden])) #powerWrap,
+    body:has(#hint:not([hidden])) .expertPanel{top:calc(182px + env(safe-area-inset-top,0px))}
+    body:has(#hint:not([hidden])) #choiceBtns{top:calc(258px + env(safe-area-inset-top,0px))}
   }
 </style>
 </head>
@@ -3454,13 +3463,13 @@ function update(dt){
   syncExpertUI();
   /* 選人 / 接球倒數條（等力道時不顯示倒數，球會等你） */
   if(!$('chooseBar').hidden){
-    /* 倒數條貼在訊息框下方；進階／專家沒有訊息框時回到下緣，
-       攻擊橫幅出現時則疊在橫幅上方，兩者不重疊 */
+    /* 倒數條貼在上方訊息框下方；進階／專家沒有訊息框時貼在攻擊橫幅下方，
+       全部文字都在畫面上方，不擋球與球場 */
     var hintBox=$('hint'),chooseEl=$('chooseBar'),atkBox=$('attackBanner');
     if(!hintBox.hidden)
       chooseEl.style.top=(hintBox.offsetTop+hintBox.offsetHeight+8)+'px';
     else if(!atkBox.hidden)
-      chooseEl.style.top=(atkBox.offsetTop-chooseEl.offsetHeight-8)+'px';
+      chooseEl.style.top=(atkBox.offsetTop+atkBox.offsetHeight+8)+'px';
     else
       chooseEl.style.top='';
     var frac=1,remainSec=99;

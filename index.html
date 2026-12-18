@@ -2,21 +2,25 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
 <meta name="color-scheme" content="light" />
 <link rel="icon" href="data:," />
 <title>氣球排球小比賽</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;height:100%;overflow:hidden}
+  /* 防誤觸縮放：遊戲畫面不捲動、無橡皮筋，觸控手勢全交給遊戲操作
+     （搖桿拖曳、點選、連擊），不觸發瀏覽器雙擊／雙指放大 */
+  html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none}
   body{
     font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
     background:linear-gradient(180deg,#f8efdb 0%,#f3e2c2 55%,#e9cf9f 100%);color:#173a4d;user-select:none;-webkit-user-select:none;
+    -webkit-touch-callout:none;
     padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
   }
   #scene{position:fixed;inset:0;touch-action:none}
-  #scene canvas{display:block}
-  button{font-family:inherit;cursor:pointer;border:none}
+  #scene canvas{display:block;touch-action:none}
+  button{font-family:inherit;cursor:pointer;border:none;touch-action:none}
+  #hud,#controls,#hint,#chooseBar,#attackBanner,#powerWrap,.expertPanel{touch-action:none}
   button:focus-visible{outline:3px solid #ff8fb3;outline-offset:2px}
 
   /* ---------- HUD ---------- */
@@ -89,10 +93,13 @@
     font-size:15px;white-space:nowrap;padding:6px 12px}
   #homeBtn:active{transform:scale(.96)}
 
-  /* ---------- 風寶 hint ----------
+  /* ---------- 風寶 hint（僅初級／中級教學用） ----------
      小泡泡貼畫面下緣中央（搖桿與擊球鈕之間的上方），半透明、字級縮小，
      不再橫跨上半畫面遮住對方半場與來球路徑；顯示數秒後自動縮小淡出，
-     點泡泡可再展開。其他面板出現時自動往上讓位，仍只佔我方前景區。 */
+     點泡泡可再展開。其他面板出現時自動往上讓位，仍只佔我方前景區。
+     進階／專家比賽全程不顯示此框（JS 依難度切換 hidden），畫面保持乾淨；
+     得分／犯規原因改由得分橫幅的短句說明。 */
+  #hint[hidden]{display:none}
   #hint{position:fixed;left:50%;transform:translateX(-50%);z-index:10;pointer-events:auto;cursor:pointer;
     bottom:calc(150px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     display:flex;align-items:center;gap:7px;width:max-content;max-width:min(72vw,430px);
@@ -156,15 +163,20 @@
   /* ---------- overlays ---------- */
   .overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
     padding:16px 16px calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    background:rgba(23,58,77,.28)}
+    background:rgba(23,58,77,.28);touch-action:none;overscroll-behavior:none}
   .overlay[hidden]{display:none}
   /* 回首頁確認：蓋在所有畫面之上，避免誤觸結束比賽 */
   #homeConfirmOverlay{z-index:30;background:rgba(23,58,77,.45)}
   #homeConfirmOverlay .card{max-width:420px}
   #homeConfirmTitle{font-size:26px;font-weight:900;margin:2px 0 6px;color:#173a4d}
   #homeConfirmText{font-size:16px;font-weight:700;color:#44687c;line-height:1.6;margin:0}
+  /* 卡片本身保留上下捲動（小螢幕看完整開始頁／規則），但不允許雙指縮放；
+     卡片內按鈕同樣只允許 pan-y，避免擋住卡片捲動又防雙擊放大 */
   .card{background:#fff;border-radius:28px;box-shadow:0 18px 50px rgba(23,58,77,.35);
-    padding:24px 26px;max-width:520px;width:100%;max-height:calc(100dvh - 32px - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));overflow:auto;text-align:center}
+    padding:24px 26px;max-width:520px;width:100%;max-height:calc(100dvh - 32px - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));overflow:auto;text-align:center;
+    touch-action:pan-y;overscroll-behavior:contain}
+  .card button{touch-action:pan-y}
+  .zoomHint{margin:10px 0 0;font-size:13px;font-weight:800;color:#8aa6b5;line-height:1.5}
   .card h1{margin:4px 0 2px;font-size:34px;font-weight:900;color:#173a4d}
   .card h1 .pink{color:#e5487c}
   .card .sub{margin:0 0 14px;font-size:16px;font-weight:700;color:#5b7d8f}
@@ -329,7 +341,9 @@
     .diffBtn{min-height:58px;font-size:17px}
     #joyBase{width:112px;height:112px}
     #hitBtn{width:104px;height:104px;font-size:26px}
-    .card{padding:16px 18px}
+    .card{padding:14px 18px 12px}
+    .ghostBtn{min-height:46px;margin-top:8px}
+    .zoomHint{margin-top:7px;font-size:12.5px}
     .card h1{font-size:26px}
     .card .sub{font-size:14.5px;margin-bottom:8px}
     .mascotRow svg{width:58px;height:66px}
@@ -490,6 +504,7 @@
     </div>
     <button class="bigBtn" id="startBtn" type="button">開始比賽 ▶</button>
     <button class="ghostBtn" id="startRuleBtn" type="button">📖 先看規則小卡</button>
+    <p class="zoomHint">📱 若畫面被放大，請重新整理頁面即可回復正常大小。</p>
   </div>
 </div>
 
@@ -567,6 +582,33 @@ window.addEventListener('error',function(e){
   errBox.textContent='哎呀，畫面出了點問題：'+(e.message||'未知錯誤');
 });
 
+/* ================= 防誤觸縮放（手機／平板） =================
+   viewport maximum-scale + touch-action:none 已擋下多數瀏覽器的
+   雙擊／雙指放大；這裡再補 iOS Safari 專屬的 gesture 事件
+   （iOS 會忽略 user-scalable=no，雙指仍可能放大且縮不回來）。
+   只攔截「縮放」本身，不攔截操作：搖桿拖曳、點選頭像／球員、
+   連點擊球、搖桿＋擊球同時多點觸控都照常收到 pointer/click 事件。
+   卡片（開始頁／規則）保留上下捲動，其餘區域的觸控移動一律不捲頁。 */
+['gesturestart','gesturechange','gestureend'].forEach(function(type){
+  document.addEventListener(type,function(e){e.preventDefault();},{passive:false});
+});
+document.addEventListener('dblclick',function(e){e.preventDefault();},{passive:false});
+document.addEventListener('touchmove',function(e){
+  var inCard=e.target&&e.target.closest&&e.target.closest('.card');
+  if(e.touches.length>1||!inCard)e.preventDefault();   /* 雙指移動不縮放；遊戲區不捲頁 */
+},{passive:false});
+var lastTouchEndAt=0;
+document.addEventListener('touchend',function(e){
+  var now=Date.now();
+  var interactive=e.target&&e.target.closest&&
+    e.target.closest('button,#joyBase,#scene,.card');
+  /* 快速連點非操作區（HUD、橫幅、背景）才攔截雙擊放大；
+     按鈕／搖桿／球場的連點是正常操作，交給 touch-action:none 防放大，
+     不 preventDefault，以免吃掉 click（連點擊球、連選頭像） */
+  if(now-lastTouchEndAt<=350&&!interactive)e.preventDefault();
+  lastTouchEndAt=now;
+},{passive:false});
+
 /* ================= 基本設定 ================= */
 var COURT_W=6.1, COURT_L=13.4, NET_H=1.55;
 var NET_MESH_H=0.76, NET_BOTTOM=NET_H-NET_MESH_H;   /* 羽毛球網：網面高0.76m，下緣離地0.79m */
@@ -575,12 +617,30 @@ var slowMode=false, muted=false, topView=false, paused=false, timeScale=1;
 function $(id){return document.getElementById(id);}
 var hintText=$('hintText');
 var hintEl=$('hint'),hintTimer=null;
+/* 風寶文字訊息框是初級／中級的教學輔助；進階／專家全程不顯示，
+   避免遮住球場與來球。得分／犯規原因在這兩個難度改看得分橫幅短句
+   （awardPoint／handleServeFault 本來就會把原因寫進橫幅）。
+   difficulty 宣告在下方，函式執行時已賦值；typeof 檢查涵蓋初始化前。 */
+function hintShownForDifficulty(){
+  return typeof difficulty==='undefined'||difficulty==='easy'||difficulty==='medium';
+}
+function syncHintVisibility(){
+  var show=hintShownForDifficulty();
+  hintEl.hidden=!show;
+  hintEl.setAttribute('aria-hidden',show?'false':'true');
+  if(!show){
+    if(hintTimer){clearTimeout(hintTimer);hintTimer=null;}
+    hintEl.classList.remove('mini');
+  }
+  return show;
+}
 function armHintShrink(){
   if(hintTimer)clearTimeout(hintTimer);
   hintTimer=setTimeout(function(){hintEl.classList.add('mini');},3600);
 }
 function setHint(html){
   hintText.innerHTML=html;
+  if(!syncHintVisibility())return;   /* 進階／專家：只更新文字、不顯示框 */
   hintEl.classList.remove('mini');
   armHintShrink();
 }
@@ -1537,6 +1597,7 @@ function showBanner(title,reason,isTheirs){
   b.hidden=true;void b.offsetWidth;b.hidden=false;   /* 重播彈出動畫 */
 }
 function startMatch(){
+  syncHintVisibility();   /* 開賽依難度決定訊息框：初／中級顯示，進階／專家隱藏 */
   scoreOurs=0;scoreTheirs=0;servingSide='theirs';pointNum=0;
   nextServeNum={ours:1,theirs:1};   /* 開局對方1號先發，之後1→6輪替、每分換邊 */
   hideBanner();hideChooseUI();
@@ -2743,6 +2804,7 @@ function syncDifficultyUI(){
   });
   $('startDiffDesc').textContent=DIFF_INFO[difficulty].desc;
   $('endDiffDesc').textContent=DIFF_INFO[difficulty].desc;
+  syncHintVisibility();   /* 換難度（含回首頁後改選）即時切換訊息框，不殘留 */
   refreshHUD(null);
 }
 document.querySelectorAll('[data-diff]').forEach(function(btn){
@@ -3196,8 +3258,15 @@ function update(dt){
   syncExpertUI();
   /* 選人 / 接球倒數條（等力道時不顯示倒數，球會等你） */
   if(!$('chooseBar').hidden){
-    var hintEl=$('hint');
-    $('chooseBar').style.top=(hintEl.offsetTop+hintEl.offsetHeight+8)+'px';
+    /* 倒數條貼在訊息框下方；進階／專家沒有訊息框時回到下緣，
+       攻擊橫幅出現時則疊在橫幅上方，兩者不重疊 */
+    var hintBox=$('hint'),chooseEl=$('chooseBar'),atkBox=$('attackBanner');
+    if(!hintBox.hidden)
+      chooseEl.style.top=(hintBox.offsetTop+hintBox.offsetHeight+8)+'px';
+    else if(!atkBox.hidden)
+      chooseEl.style.top=(atkBox.offsetTop-chooseEl.offsetHeight-8)+'px';
+    else
+      chooseEl.style.top='';
     var frac=1,remainSec=99;
     if(state==='flight'&&flight){
       frac=1-flight.t;remainSec=frac*flight.dur/Math.max(flight.rate,0.05);
@@ -3265,7 +3334,10 @@ window.__bv={
       touches:p.touches,wheelchair:!!p.cfg.wheelchair,player:!!p.cfg.player};}
     return {state:state,phase:phase,difficulty:difficulty,touches:touches,
       scoreOurs:scoreOurs,scoreTheirs:scoreTheirs,gapLane:gapLane,
-      hint:hintText.textContent,
+      hint:hintText.textContent,hintVisible:!hintEl.hidden,
+      zoomScale:(window.visualViewport?window.visualViewport.scale:1),
+      pointBannerVisible:!$('pointBanner').hidden,
+      pointReason:$('pointReason').textContent,
       ball:{x:ballPos.x,y:ballPos.y,z:ballPos.z},
       flight:flight?{kind:flight.kind,t:flight.t,rate:flight.rate,dur:flight.dur,
         landing:{x:flight.to.x,z:flight.to.z},

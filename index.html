@@ -71,6 +71,19 @@
   .avatar.attackCandidate{animation:atkBounce .5s ease-in-out infinite alternate}
   .avatar.attackCandidate .face{border-color:#e5487c;box-shadow:0 0 0 3px #ff8fb3,0 0 16px rgba(229,72,124,.8);transform:scale(1.14)}
   @keyframes atkBounce{from{transform:translateY(0)}to{transform:translateY(-5px)}}
+  /* 做球與攻擊由站立球員擔任：做球／攻擊選人時輪椅球員頭像灰階、不放大跳動，
+     點下去只給提示、不判犯規；接球／運球選人時恢復正常可選。 */
+  .avatar.attackBlocked{opacity:.52}
+  .avatar.attackBlocked .face{filter:grayscale(1);transform:scale(.92);box-shadow:none;border-color:#b9cfdb}
+  .avatar.attackBlocked .name{color:#8aa6b5}
+  .avatar .passMark{position:absolute;right:-5px;bottom:-5px;width:22px;height:22px;border-radius:50%;
+    background:#0e8a7b;font-size:12px;line-height:22px;display:none;border:2px solid #fff;
+    box-shadow:0 3px 8px rgba(14,138,123,.55)}
+  .avatar.passCandidate .passMark{display:block}
+  .avatar.passCandidate{animation:atkBounce .5s ease-in-out infinite alternate}
+  .avatar.passCandidate .face{border-color:#0e8a7b;box-shadow:0 0 0 3px #7fe0d2,0 0 16px rgba(14,138,123,.75);transform:scale(1.14)}
+  .avatar.blockedShake{animation:blockedShake .32s ease-in-out}
+  @keyframes blockedShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
   .avatar .serveMark{position:absolute;left:-8px;bottom:-8px;width:24px;height:24px;border-radius:50%;
     background:#fff;font-size:15px;line-height:24px;display:none;border:2px solid #f2762e;
     box-shadow:0 3px 8px rgba(242,118,46,.55);z-index:2}
@@ -355,7 +368,7 @@
     .bigBtn{min-height:56px;font-size:21px}
   }
   @media (prefers-reduced-motion:reduce){
-    .avatar.next .face,#hitBtn.ready,.avatar.attackCandidate,#attackBanner{animation:none}
+    .avatar.next .face,#hitBtn.ready,.avatar.attackCandidate,.avatar.passCandidate,.avatar.blockedShake,#attackBanner{animation:none}
   }
   @media (max-height:780px){
     .card{padding:12px 16px}
@@ -429,7 +442,7 @@
   <div id="chooseTrack"><div id="chooseFill"></div></div>
 </div>
 
-<div id="attackBanner" hidden role="status" aria-live="polite"><span id="attackBannerTitle">🏐 六人全碰到了！點選攻擊者打過網</span><small id="attackBannerSub">點上方跳動的頭像，或按數字鍵 1–6</small></div>
+<div id="attackBanner" hidden role="status" aria-live="polite"><span id="attackBannerTitle">🏐 六人全碰到了！點選站立球員攻擊</span><small id="attackBannerSub">點上方跳動的站立頭像，或按數字鍵 1–6；輪椅球員負責接球運球</small></div>
 
 <div id="choiceBtns" hidden>
   <button id="continuePassBtn" type="button">↩ 繼續傳球（多傳一球找機會）</button>
@@ -520,6 +533,7 @@
       ・接球方<b>六個人都要碰到球</b>才能打回去<br>
       ・要在<b>觸球 10 次以內</b>回擊，不能連續碰球<br>
       ・選定接球員後，他要<b>移動到落點圈接球</b>，球不會突然出現在他頭上<br>
+      ・<b>做球與攻擊由站立球員擔任</b>，輪椅球員在前排兩側負責接球與運球<br>
       ・專家級：<b>運球</b>傳得高、讓隊友好接，<b>做球</b>選路線、<b>殺球</b>抓時機打空檔
     </div>
     <div class="difficultyBox" aria-label="換難度再打一場">
@@ -549,13 +563,14 @@
       <li>發球者站在距網 <b>2.5 公尺發球線後方</b>發球，<b>輪椅選手不受此限</b>，可以在線前較靠近球網的位置發球。發球必須<b>將球拋至上方再擊球</b>；發球失誤還有<b>第二次機會</b>，兩次都失誤，對方得分，下一分換邊並由該隊下一位號碼接續發球。</li>
       <li><b>另一方接球</b>後，適用「<b>6–10 規則</b>」：<b>六名隊員都要各觸球一次</b>，才能回擊過網；還有人沒碰到就打回去，是犯規。</li>
       <li>接球方必須在<b>觸球 10 次以內</b>把球打到對方場地；同一個人<b>不能連續觸球</b>，每人最多碰 <b>2 次</b>。</li>
+      <li><b>做球與攻擊由站立球員擔任</b>；輪椅球員在<b>前排兩側負責接球與運球</b>，大家分工一起完成進攻，傳球時也要留意最後要留站立球員可以做球與攻擊。</li>
       <li>球<b>落地在界內</b>、<b>回擊出界</b>，對方就得分。</li>
       <li>正式比賽 <b>15 分鐘</b>，先得 <b>15 分</b>獲勝。</li>
     </ul>
     <div class="noteBox">
       🌏 氣球排球 1989 年起源於日本北九州市，源於身心障礙者希望能與非身心障礙者一起運動的心願——所以大家一起碰球，就是這項運動最重要的精神！<br><br>
-      🎮 四種難度：<b>初級</b>隊友自動接力，每次傳球落點圈先出現，接球的隊友自己跑（輪椅推）到落點接球；<b>中級</b>每次觸球後氣球飄向落點圈，你自己點選下一位接球的人（點頭像、點場上球員或按數字鍵 1–6），他會移動到落點接球，球不會突然出現在他頭上。選到自己（2 號）時，自己移動到落點圈按擊球。太慢沒選、選太晚或選離落點太遠的人來不及趕到、選到剛碰過的人（連續觸球）或已碰 2 次的人，都會失分；氣球滯空會依接球者距離自動拉長，選得及時就接得到。<b>六人全碰後會自動進入攻擊</b>，點選攻擊者，他移動到落點接球後打過網；<b>進階</b>一樣自己選人，攻擊者就位後氣球停在他前方等你，<b>點一下擊球</b>決定力道（綠色區剛剛好，太小碰網、太大出界），太久沒點風寶會幫你打過去。想多傳一球找機會，攻擊時按下方小小的「繼續傳球」即可，傳完會自動回到攻擊。進階發球同樣點一下決定力道。<br><br>
-      🏆 <b>專家級「運球—做球—殺球」</b>：這是真實比賽常見的進攻模式。<b>運球</b>時六人傳球讓全員觸球，重點是<b>把球傳得高、慢慢飄向落點圈，讓隊友好接球</b>；你點選下一位接球的人，他自己跑（輪椅球員推輪椅）到落點接球，選人時間很寬裕；六人全碰後自動<b>做球</b>，先點選做球員，他移動到落點接球後，再選左／中／右攻擊路線，做球員把球做高送到網前，攻擊者移動到 2.5 公尺線後就位；最後<b>殺球</b>先調方向（不倒數），再按「落球殺球」，氣球落下時看粉紅時機圈碰到綠圈、力道指標在綠區，點一下出手。殺向空檔容易得分，打向防守球員可能被接起，太早／太晚或力道不對會碰網或出界。做球與殺球都計入 10 次與每人 2 次限制；觸球數不夠完成做球＋殺球時，會改為直接回擊保底。每個階段一次只做一個決定；做球／殺球階段太久沒操作風寶會幫忙，但運球選人選太晚、或選離落點太遠的人，仍可能來不及趕到落點而落地失分。<br><br>
+      🎮 四種難度：<b>初級</b>隊友自動接力，每次傳球落點圈先出現，接球的隊友自己跑（輪椅推）到落點接球；<b>中級</b>每次觸球後氣球飄向落點圈，你自己點選下一位接球的人（點頭像、點場上球員或按數字鍵 1–6），他會移動到落點接球，球不會突然出現在他頭上。選到自己（2 號）時，自己移動到落點圈按擊球。太慢沒選、選太晚或選離落點太遠的人來不及趕到、選到剛碰過的人（連續觸球）或已碰 2 次的人，都會失分；氣球滯空會依接球者距離自動拉長，選得及時就接得到。<b>六人全碰後會自動進入攻擊</b>，點選<b>站立球員</b>當攻擊者（輪椅球員不擔任攻擊手，頭像會變灰色，點了只會提醒、不判犯規），他移動到落點接球後打過網；<b>進階</b>一樣自己選人，攻擊者就位後氣球停在他前方等你，<b>點一下擊球</b>決定力道（綠色區剛剛好，太小碰網、太大出界），太久沒點風寶會幫你打過去。想多傳一球找機會，攻擊時按下方小小的「繼續傳球」即可，傳完會自動回到攻擊。進階發球同樣點一下決定力道。<br><br>
+      🏆 <b>專家級「運球—做球—殺球」</b>：這是真實比賽常見的進攻模式。<b>運球</b>時六人傳球讓全員觸球，重點是<b>把球傳得高、慢慢飄向落點圈，讓隊友好接球</b>；你點選下一位接球的人，他自己跑（輪椅球員推輪椅）到落點接球，選人時間很寬裕；六人全碰後自動<b>做球</b>，先點選<b>站立球員</b>當做球員（輪椅球員不擔任做球員，頭像會變灰色），他移動到落點接球後，再選左／中／右攻擊路線，做球員把球做高送到網前，<b>站立球員</b>當攻擊者移動到 2.5 公尺線後就位殺球；最後<b>殺球</b>先調方向（不倒數），再按「落球殺球」，氣球落下時看粉紅時機圈碰到綠圈、力道指標在綠區，點一下出手。殺向空檔容易得分，打向防守球員可能被接起，太早／太晚或力道不對會碰網或出界。做球與殺球都計入 10 次與每人 2 次限制；觸球數不夠完成做球＋殺球時，會改為直接回擊保底。每個階段一次只做一個決定；做球／殺球階段太久沒操作風寶會幫忙，但運球選人選太晚、或選離落點太遠的人，仍可能來不及趕到落點而落地失分。<br><br>
       🎮 這個遊戲是教學簡化版：<b>先得 5 分</b>獲勝、雙方<b>依 1–6 號輪流發球，得分後換邊</b>，讓你練習發球和接球。正式比賽是 15 分鐘、先得 15 分；進階犯規先不在遊戲裡判罰。
     </div>
     <button class="bigBtn" id="ruleCloseBtn" type="button">知道了！</button>
@@ -1217,7 +1232,7 @@ function addAvatars(key,people){
     if(key==='ours')div.type='button';
     div.className='avatar'+(cfg.player?' player':'');div.style.setProperty('--c',cfg.vestCss);
     div.setAttribute('aria-label',cfg.number+'號 '+cfg.name+(cfg.player?'（你）':'')+(cfg.wheelchair?'（輪椅選手）':''));
-    div.innerHTML='<div class="face">'+cfg.number+'<span class="check">✓</span><span class="warn">!</span><span class="atk">🏐</span><span class="serveMark">🎈</span></div>'+
+    div.innerHTML='<div class="face">'+cfg.number+'<span class="check">✓</span><span class="warn">!</span><span class="atk">🏐</span><span class="passMark">🎈</span><span class="serveMark">🎈</span></div>'+
       '<div class="name">'+cfg.number+'號'+cfg.name+'</div>'+
       '<div class="dots"><span class="dot"></span><span class="dot"></span></div>';
     if(key==='ours'){
@@ -1231,9 +1246,9 @@ addAvatars('ours',team);
 addAvatars('theirs',opponents);
 var DIFF_INFO={
   easy:{name:'初級',icon:'🌱',desc:'初級：你移動接球、按擊球，隊友會自動接力並打回去。'},
-  medium:{name:'中級',icon:'🎯',desc:'中級：氣球落點圈先出現，點選下一位，他會自己跑（輪椅推）到落點接球；六人全碰後自動進入攻擊。'},
-  hard:{name:'進階',icon:'💪',desc:'進階：自己選下一位移動到落點接球，六人全碰後自動進入攻擊→攻擊者移動到落點→點一下決定力道。'},
-  expert:{name:'專家',icon:'🏆',desc:'專家：運球傳得高、落點圈先出現，點選下一位移動過去接球→六人全碰後選做球員與攻擊路線→先調殺球方向，再抓時機圈與力道殺向空檔。'}
+  medium:{name:'中級',icon:'🎯',desc:'中級：氣球落點圈先出現，點選下一位，他會自己跑（輪椅推）到落點接球；六人全碰後選站立球員攻擊。'},
+  hard:{name:'進階',icon:'💪',desc:'進階：自己選下一位移動到落點接球，六人全碰後選站立球員攻擊→攻擊者移動到落點→點一下決定力道。'},
+  expert:{name:'專家',icon:'🏆',desc:'專家：運球傳得高、落點圈先出現，點選下一位移動過去接球→六人全碰後選站立球員做球與攻擊路線→站立球員殺球，先調方向，再抓時機圈與力道殺向空檔。'}
 };
 var hudNext=null;
 function refreshHUD(nextPerson){
@@ -1270,11 +1285,19 @@ function refreshHUD(nextPerson){
     a.el.classList.toggle('choosing',choosing);
     a.el.classList.toggle('untouched',choosing&&a.person.touches===0);
     a.el.classList.toggle('warn',choosing&&(a.person.touches>=2||a.person===lastToucher));
+    /* 做球員與攻擊手都只限站立球員：輪椅球員在前排兩側負責接球與運球，
+       做球／攻擊選人時不跳動、不顯示標記，頭像灰階；運球選人時正常可選。 */
     var setterCand=choosing&&isExpertSetterSelection()&&
+      !a.person.cfg.wheelchair&&
       a.person.touches<2&&a.person!==lastToucher;
     var atkCand=((choosing&&isAttackSelection()&&!isExpertSetterSelection()&&
+      !a.person.cfg.wheelchair&&
       a.person.touches<2&&a.person!==lastToucher)||pendingAttacker===a.person)&&!setterCand;
+    var atkBlocked=choosing&&isAttackSelection()&&!!a.person.cfg.wheelchair;
+    var passCand=choosing&&rescuePass&&a.person.touches<2&&a.person!==lastToucher;
     a.el.classList.toggle('attackCandidate',atkCand||setterCand);
+    a.el.classList.toggle('attackBlocked',atkBlocked);
+    a.el.classList.toggle('passCandidate',passCand);
     if(a.person.atkLabel)a.person.atkLabel.visible=atkCand&&!showTheirs;
     if(a.person.setterLabel)a.person.setterLabel.visible=(setterCand||pendingSetter===a.person)&&!showTheirs;
     var dots=a.el.querySelectorAll('.dot');
@@ -1322,6 +1345,7 @@ var endTimer=0, oppError=null, ballSpeed=0, contactTimer=0;
 var difficulty='easy';
 var lastToucher=null;          /* 我方剛碰過球的人（不可連續觸球） */
 var extraPass=false;           /* 進階按了「繼續傳球」：這一次選人改為傳球，傳完自動回到攻擊 */
+var rescuePass=false;          /* 無合格站立做球／攻擊者時的救援運球：先傳給輪椅球員接球運球調整，再回進攻 */
 var pendingAttacker=null;      /* 已選定的攻擊者（等待點一下決定力道） */
 var attackTimer=0;
 var hoverSpot=null;            /* 等待力道時氣球在攻擊者前方飄浮的位置 */
@@ -1363,6 +1387,83 @@ function isPowerDifficulty(){return difficulty==='hard'||difficulty==='expert';}
 /* 專家級六人全碰後先選做球員；觸球數不足以完成做球＋殺球（>=9）時改直接回擊保底 */
 function isExpertSetterSelection(){
   return isExpert()&&isAttackSelection()&&touches<9;
+}
+/* 實戰分工：做球與攻擊（殺球）都由站立球員擔任，輪椅球員在前排兩側
+   負責接球與運球。所有選人、AI 指派、逾時保底都必須遵守。 */
+function canSetOrAttack(person){return !person.cfg.wheelchair;}
+function eligibleAttackers(people,exclude){
+  return people.filter(function(p){
+    return canSetOrAttack(p)&&p!==exclude&&p.touches<2;
+  });
+}
+/* 專家級做球＋殺球需要兩名不同合格站立球員：
+   做球者未達2次且不是上一觸球者，殺球者未達2次且不是做球者（不連續觸球）。 */
+function expertSetterPairExists(){
+  return team.some(function(setter){
+    return canSetOrAttack(setter)&&setter!==lastToucher&&setter.touches<2&&
+      eligibleAttackers(team,setter).length>0;
+  });
+}
+function setterCanPair(setter){
+  return canSetOrAttack(setter)&&setter!==lastToucher&&setter.touches<2&&
+    eligibleAttackers(team,setter).length>0;
+}
+/* 傳球可行性檢查（防止最後無站立做球／攻擊者而卡死）：
+   假設某位接球員完成這次觸球後，是否還存在一條合法路線——
+   全員觸球、每人最多2次、不連續觸球、10次內由站立球員攻擊
+   （專家級觸球<9時還要先由另一名站立球員做球）。
+   若選這個人會走進死路，擋下並提示換選別人，不判犯規。 */
+function attackFeasibleAfter(counts,lastIdx,total){
+  var memo={};
+  function dfs(counts,lastIdx,total){
+    if(total>=10)return false;
+    var key=counts.join(',')+'|'+lastIdx+'|'+total;
+    if(memo[key]!=null)return memo[key];
+    memo[key]=false;   /* 先標記避免遞迴繞圈 */
+    var all=counts.every(function(c){return c>0;});
+    var i,j;
+    if(all){
+      if(isExpert()&&total<9){
+        for(i=0;i<team.length;i++){
+          if(team[i].cfg.wheelchair||i===lastIdx||counts[i]>=2)continue;
+          for(j=0;j<team.length;j++){
+            if(j!==i&&!team[j].cfg.wheelchair&&counts[j]<2){memo[key]=true;return true;}
+          }
+        }
+        return false;
+      }
+      for(i=0;i<team.length;i++){
+        if(!team[i].cfg.wheelchair&&i!==lastIdx&&counts[i]<2){memo[key]=true;return true;}
+      }
+      if(difficulty==='hard'&&total<9){
+        /* 進階可按「繼續傳球」多傳一球調整 */
+        for(i=0;i<team.length;i++){
+          if(i===lastIdx||counts[i]>=2)continue;
+          counts[i]++;
+          if(dfs(counts,i,total+1)){counts[i]--;memo[key]=true;return true;}
+          counts[i]--;
+        }
+      }
+      return false;
+    }
+    for(i=0;i<team.length;i++){
+      if(i===lastIdx||counts[i]>=2)continue;
+      counts[i]++;
+      if(dfs(counts,i,total+1)){counts[i]--;memo[key]=true;return true;}
+      counts[i]--;
+    }
+    return false;
+  }
+  return dfs(counts.slice(),lastIdx,total);
+}
+function passSelectionFeasible(person){
+  var counts=team.map(function(p){return p.touches+(p===person?1:0);});
+  return attackFeasibleAfter(counts,team.indexOf(person),touches+1);
+}
+function anyFeasiblePassReceiver(){
+  return team.some(function(p){
+    return p!==lastToucher&&p.touches<2&&passSelectionFeasible(p);
+  });
 }
 function laneName(lane){return lane<0?'左路':lane>0?'右路':'中路';}
 function laneX(lane){return lane*1.9;}
@@ -1418,24 +1519,32 @@ function syncExpertUI(){
 }
 /* 攻擊橫幅與「繼續傳球」小按鈕的顯示，由主迴圈每幀同步：
    進入攻擊狀態就自動出現，離開就自動消失。 */
+var bannerMode='';
 function syncAttackUI(){
   var atk=isAttackSelection();
+  var rescue=isChoosing()&&rescuePass;
+  var show=atk||rescue;
   var banner=$('attackBanner');
-  if(banner.hidden===atk){
-    banner.hidden=!atk;
-    if(atk){
-      $('attackBannerTitle').textContent=isExpertSetterSelection()
-        ?'🤲 做球！點選做球員'
-        :'🏐 六人全碰到了！點選攻擊者打過網';
-      $('attackBannerSub').textContent=isExpertSetterSelection()
-        ?'點上方跳動的頭像，或按數字鍵 1–6；選好再選攻擊路線'
-        :touches>=9
-        ?'⚠️ 只剩最後 1 次觸球，一定要打過去！點跳動的頭像選攻擊者'
-        :touches>=8
-        ?'⚠️ 觸球 '+touches+' / 10 接近上限，點跳動的頭像選攻擊者'
-        :'點上方跳動的頭像，或按數字鍵 1–6';
+  var mode=!show?'':rescue?'rescue':isExpertSetterSelection()?'setter'
+    :touches>=9?'attack9':touches>=8?'attack8':'attack';
+  if(banner.hidden===show)banner.hidden=!show;
+  if(show&&mode!==bannerMode){
+    if(mode==='rescue'){
+      $('attackBannerTitle').textContent='🎈 先運球調整！點選輪椅球員接球';
+      $('attackBannerSub').textContent='做球與攻擊由站立球員擔任，傳完自動回到進攻';
+    }else if(mode==='setter'){
+      $('attackBannerTitle').textContent='🤲 做球！點選站立球員做球';
+      $('attackBannerSub').textContent='點上方跳動的頭像，或按數字鍵 1–6；輪椅球員負責接球運球';
+    }else{
+      $('attackBannerTitle').textContent='🏐 六人全碰到了！點選站立球員攻擊';
+      $('attackBannerSub').textContent=mode==='attack9'
+        ?'⚠️ 只剩最後 1 次觸球，一定要打過去！點跳動的站立頭像'
+        :mode==='attack8'
+        ?'⚠️ 觸球 '+touches+' / 10 接近上限，點跳動的站立頭像攻擊'
+        :'點上方跳動的站立頭像，或按數字鍵 1–6；輪椅球員負責接球運球';
     }
   }
+  bannerMode=mode;
   /* 繼續傳球只在進階攻擊狀態出現；只剩最後 1 次觸球時隱藏，避免傳完沒球可攻 */
   var showContinue=atk&&difficulty==='hard'&&touches<9;
   if($('choiceBtns').hidden===showContinue)$('choiceBtns').hidden=!showContinue;
@@ -1549,24 +1658,35 @@ function homeSpot(person){
           z:hz<0?clamp(hz+(Math.random()-0.5)*0.8,-6.0,-0.8)
                 :clamp(hz+(Math.random()-0.5)*0.8,0.8,6.0)};
 }
-/* 我方順序：你接球（第1次）→ 五位隊友 → 你打回去（第2次），共7次、全員觸球 */
+/* 我方順序：你接球（第1次）→ 五位隊友 → 你打回去（第2次），共7次、全員觸球。
+   初級自動攻擊者是你（站立球員），輪椅隊友只接球運球。 */
 function oursSequence(){return [player].concat(shuffle(team.slice(1)),[player]);}
-/* 對方順序：六人全碰，有時多傳1–2次（仍在10次內、每人最多2次、不連碰） */
-function theirsSequence(){
+/* 對方順序：六人全碰，有時多傳1–2次（仍在10次內、每人最多2次、不連碰）。
+   做球與攻擊同樣只由站立球員擔任：最後回擊者、專家做球員與殺球者
+   都必須是站立球員，輪椅球員（1號大山、6號貝貝）只接球運球。 */
+function theirsSequenceFor(diff){
   var seq=shuffle(opponents);
-  if(isExpert()){
-    var setterPool=seq.slice(0,5);
+  if(seq[5].cfg.wheelchair){
+    /* 最後攻擊者換成站立球員：與前五位中一位站立者交換（全員仍各碰一次） */
+    var swapIdx=seq.findIndex(function(p,i){return i<5&&!p.cfg.wheelchair;});
+    var tmp=seq[5];seq[5]=seq[swapIdx];seq[swapIdx]=tmp;
+  }
+  if(diff==='expert'){
+    var setterPool=seq.slice(0,5).filter(function(p){return !p.cfg.wheelchair;});
     var setter=setterPool[Math.floor(Math.random()*setterPool.length)];
-    var attackerPool=seq.filter(function(person){return person!==setter&&person!==seq[5];});
+    var attackerPool=seq.filter(function(person){
+      return !person.cfg.wheelchair&&person!==setter&&person!==seq[5];
+    });
     var attacker=attackerPool[Math.floor(Math.random()*attackerPool.length)];
-    return seq.concat([setter,attacker]);   /* 對方也示範運球→做球→殺球 */
+    return seq.concat([setter,attacker]);   /* 對方也示範運球→做球→殺球，兩者皆站立且不同人 */
   }
   if(Math.random()<0.35){
-    var extra=seq[Math.floor(Math.random()*4)];       /* 前四位之一多碰一次 */
-    seq.splice(5,0,extra);                            /* 插在最後一位之前 */
+    var extra=seq[Math.floor(Math.random()*4)];       /* 前四位之一多碰一次（運球） */
+    seq.splice(5,0,extra);                            /* 插在最後攻擊者之前 */
   }
   return seq;
 }
+function theirsSequence(){return theirsSequenceFor(difficulty);}
 /* 決定對方這一波是否失誤：多數能完成，來回越久越容易失誤；
    玩家落後時對方更容易失誤，不會被連續碾壓。 */
 function decideOppError(){
@@ -1581,11 +1701,16 @@ function decideOppError(){
 }
 function setupPossession(side){
   possessionSide=side;phase=side;
-  touches=0;seqIdx=0;lastToucher=null;pendingAttacker=null;pendingSetter=null;extraPass=false;
+  touches=0;seqIdx=0;lastToucher=null;pendingAttacker=null;pendingSetter=null;extraPass=false;rescuePass=false;
   if(side==='ours'){assignDefense();}
   currentPeople().forEach(function(p){p.touches=0;});
   sequence=(side==='ours')?oursSequence():theirsSequence();
   oppError=(side==='theirs')?decideOppError():null;
+  if(oppError&&oppError.type==='notAll'){
+    /* 還有人沒碰到就回擊的犯規示範，也由站立球員回擊，輪椅球員不攻擊 */
+    var at=[3,4,5].filter(function(n){return sequence[n-1]&&!sequence[n-1].cfg.wheelchair;})[0];
+    if(at)oppError.atTouch=at;else oppError=null;
+  }
 }
 function hideBanner(){$('pointBanner').hidden=true;}
 function showBanner(title,reason,isTheirs){
@@ -1604,7 +1729,7 @@ function startMatch(){
   startPoint();
 }
 function startPoint(){
-  pointNum++;serveAttempt=1;exchangeCount=0;extraPass=false;
+  pointNum++;serveAttempt=1;exchangeCount=0;extraPass=false;rescuePass=false;
   serveRotationAdvanced=false;
   resetPositions();
   setupServe();
@@ -1909,8 +2034,21 @@ function checkReceiverIntercept(){
   return true;
 }
 function launchChoose(person,forcedSpot){
-  extraPass=false;   /* 預設永遠是攻擊：六人全碰就自動進入攻擊狀態 */
+  extraPass=false;rescuePass=false;   /* 預設永遠是攻擊：六人全碰就自動進入攻擊狀態 */
   var all=allTouched();
+  if(all){
+    /* 邊界保底：暫時沒有合格站立做球／攻擊者（站立球員已碰2次或剛碰過）時，
+       不指定輪椅球員做球／攻擊，也不卡死——自動改為先運球傳給輪椅球員
+       接球調整，傳完自動回到做球／攻擊。正常流程有傳球可行性檢查提前預防，
+       這裡是安全網；觸球已達9次的極端情況由風寶重新組織進攻（退回8次），
+       讓運球＋攻擊仍在10次內完成，不因操作慢掉球懲罰。 */
+    var needRescue=(isExpert()&&touches<9)?!expertSetterPairExists()
+      :eligibleAttackers(team,lastToucher).length===0;
+    if(needRescue){
+      rescuePass=true;extraPass=true;
+      if(touches>=9)touches=8;
+    }
+  }
   var expertCirculation=isExpert()&&!all;
   var spot=forcedSpot||null;
   if(!spot){
@@ -1930,8 +2068,10 @@ function launchChoose(person,forcedSpot){
   var chooseDur=all?5.6:4.8, choosePeak=1.35;
   if(expertCirculation){chooseDur=5.8;choosePeak=1.5;}
   else if(all&&isExpert()&&touches<9){chooseDur=6.0;choosePeak=1.45;}
+  if(rescuePass)chooseDur=6.2;
   launchBall(new THREE.Vector3(spot.x,0.36,spot.z),
     {receiver:null,kind:'choose',dur:chooseDur,peak:choosePeak,fromPerson:person});
+  if(rescuePass&&flight)flight.chooseSlow=true;   /* 救援運球慢飄，選人時間寬裕 */
   $('chooseBar').hidden=false;
   $('chooseBar').classList.remove('urgent');
   var left=remainingNames();
@@ -1942,24 +2082,27 @@ function launchChoose(person,forcedSpot){
       ?'🎯 <span class="hl">中級教學：</span>落點圈先出現，點頭像選人，他會自己跑到落點接球！'
       :difficulty==='expert'
       ?'🏆 <span class="hl">專家三步驟：</span>①運球傳高好接 ②做球選路線 ③殺球抓時機。運球時看落點圈，點選下一位，他會移動過去接球！'
-      :'💪 <span class="hl">進階教學：</span>看落點圈選下一位，他會移動過去接球；六人全碰後自動攻擊，點選攻擊者再點一下決定力道！');
+      :'💪 <span class="hl">進階教學：</span>看落點圈選下一位，他會移動過去接球；六人全碰後自動攻擊，點選站立球員攻擊再點一下決定力道！');
   }
-  if(all){
+  if(rescuePass){
+    $('chooseLabel').textContent='⏰ 先運球調整：點選輪椅球員接球，傳完再由站立球員進攻！';
+    setHint(tutorial+'<span class="hl">先運球調整！</span>站立球員暫時不能做球／攻擊，先傳給<span class="hl">輪椅球員接球運球</span>，他碰到後自動回到進攻，由站立球員做球／攻擊！');
+  }else if(all){
     $('chooseLabel').textContent=(isExpert()&&touches<9)
-      ?'⏰ 做球！點選做球員，他會移動到落點圈！'
+      ?'⏰ 做球！點選站立球員做球，他會移動到落點圈！'
       :touches>=9
-      ?'⏰ 只剩最後 1 次觸球，點選攻擊者移動到落點圈！'
-      :'⏰ 六人全碰到了！點選攻擊者移動到落點圈打過網！';
+      ?'⏰ 只剩最後 1 次觸球，點選站立攻擊者移動到落點圈！'
+      :'⏰ 六人全碰到了！點選站立攻擊者移動到落點圈打過網！';
     if(isExpert()&&touches<9){
-      setHint(tutorial+'<span class="hl">六人全碰，進入做球！</span>氣球飄向落點圈，點選做球員，他會移動過去接球做球'+
+      setHint(tutorial+'<span class="hl">六人全碰，進入做球！</span>氣球飄向落點圈，點選<span class="hl">站立球員</span>做球，他會移動過去接球做球'+
         (touches>=8?'——觸球已 '+touches+' / 10，做球＋殺球剛好用完，要選對人！':'，選好後再選左／中／右攻擊路線。')+
-        '不能選剛碰過或已碰 2 次的人喔！');
+        '做球與殺球都由站立球員擔任，輪椅球員負責接球運球；不能選剛碰過或已碰 2 次的人喔！');
     }else{
-      setHint(tutorial+'<span class="hl">六人全碰到了！</span>氣球飄向落點圈，點選攻擊者，他會移動過去接球打過網'+
+      setHint(tutorial+'<span class="hl">六人全碰到了！</span>氣球飄向落點圈，點選<span class="hl">站立球員</span>攻擊，他會移動過去接球打過網'+
         (touches>=9?(isExpert()?'——觸球數不足以完成做球＋殺球，改直接回擊保底，一定要打過去！':'——只剩最後 1 次觸球，一定要打過去！')
          :touches>=8?'——觸球已 '+touches+' 次，接近 10 次上限囉！'
          :isPowerDifficulty()?'，他就位後球會停下來等你點一下決定力道！':'！')+
-        '不能選剛碰過或已碰 2 次的人喔！');
+        '攻擊手由站立球員擔任，輪椅球員負責接球運球；不能選剛碰過或已碰 2 次的人喔！');
     }
   }else{
     $('chooseLabel').textContent=isExpert()
@@ -1984,9 +2127,44 @@ function afterOurTouch(person){
 function moveVerb(person){
   return person.cfg.wheelchair?'推著輪椅趕往落點圈':'跑向落點圈';
 }
+/* 擋下不合分工／會走進死路的選人：不判犯規、氣球慢飄給時間重選。
+   提示同時寫進選人條與橫幅副標，進階／專家沒有訊息框也看得到。 */
+function blockSelection(person,chooseText,hintHtml){
+  if(flight)flight.chooseSlow=true;
+  $('chooseLabel').textContent=chooseText;
+  /* 橫幅副標同步提示；先標記目前模式，避免下一幀 syncAttackUI 用預設文字覆蓋 */
+  if(isAttackSelection()||rescuePass){
+    bannerMode=rescuePass?'rescue':isExpertSetterSelection()?'setter'
+      :touches>=9?'attack9':touches>=8?'attack8':'attack';
+    $('attackBannerTitle').textContent=bannerMode==='rescue'?'🎈 先運球調整！點選輪椅球員接球'
+      :bannerMode==='setter'?'🤲 做球！點選站立球員做球'
+      :'🏐 六人全碰到了！點選站立球員攻擊';
+    $('attackBannerSub').textContent=chooseText.replace(/^⏰ /,'');
+  }
+  setHint(hintHtml);
+  avatarSets.ours.forEach(function(a){
+    if(a.person!==person)return;
+    a.el.classList.remove('blockedShake');void a.el.offsetWidth;
+    a.el.classList.add('blockedShake');
+    setTimeout(function(){a.el.classList.remove('blockedShake');},380);
+  });
+  refreshHUD();
+}
 function selectTeammate(person){
   if(paused||!isChoosing())return;
   var label=person.cfg.number+'號'+person.cfg.name;
+  var setterIntent=isExpertSetterSelection();
+  var attackIntent=allTouched()&&!extraPass&&!setterIntent;
+  /* 做球與攻擊只由站立球員擔任：點到輪椅球員只提醒、不判犯規
+     （頭像、場上球員、數字鍵 1–6 都走這裡，一併擋下）。 */
+  if((setterIntent||attackIntent)&&person.cfg.wheelchair){
+    blockSelection(person,
+      setterIntent?'⏰ 輪椅球員不擔任做球員，選站立球員做球！'
+                  :'⏰ 輪椅球員不擔任攻擊手，選站立球員攻擊！',
+      '<span class="hl">'+label+'</span> 在前排兩側負責接球與運球，'+
+      (setterIntent?'做球':'攻擊')+'由<span class="hl">站立球員</span>擔任，點跳動的站立頭像！');
+    return;
+  }
   if(person===lastToucher){
     foulOurs('連續觸球犯規！'+label+'剛碰過球，不能連續碰，要傳給別人！對方得分。');
     return;
@@ -1996,13 +2174,17 @@ function selectTeammate(person){
     return;
   }
   /* 六人全碰後自動是攻擊狀態，選的人就是攻擊者；
-     只有進階按了「繼續傳球」時，這一次選人才改為傳球。
+     只有進階按了「繼續傳球」或救援運球時，這一次選人才改為傳球。
      不論哪種，落點不變，選定的人移動到落點圈接球。 */
-  if(isExpertSetterSelection()){
+  if(setterIntent){
+    if(!setterCanPair(person)&&expertSetterPairExists()){
+      blockSelection(person,'⏰ 這位做球後沒有站立球員可以殺球，換一位做球員！',
+        '<span class="hl">'+label+'</span> 做球後，剩下的站立球員不能殺球了，換一位<span class="hl">站立做球員</span>！');
+      return;
+    }
     beginSetterChosen(person);
     return;
   }
-  var attackIntent=allTouched()&&!extraPass;
   if(attackIntent){
     if(person.cfg.player&&difficulty==='medium'){
       flight.kind='attackToPlayer';
@@ -2013,6 +2195,14 @@ function selectTeammate(person){
       return;
     }
     beginAttackChosen(person);
+    return;
+  }
+  /* 傳球可行性：若傳給他會讓最後沒有合格站立做球／攻擊者，擋下換選別人，
+     不判犯規、氣球慢飄；若所有選法都已無解（極端狀態）則放行，
+     由 launchChoose 的救援運球接手，不卡死。 */
+  if(!passSelectionFeasible(person)&&anyFeasiblePassReceiver()){
+    blockSelection(person,'⏰ 這樣最後沒有站立球員可以做球／攻擊，換選別人！',
+      '先傳給<span class="hl">還沒碰到或碰得少的人</span>，最後要留站立球員做球與攻擊喔！');
     return;
   }
   /* 傳球：選定的人移動到落點接球（玩家自己選自己時，自己移動過去按擊球） */
@@ -2027,11 +2217,13 @@ function selectTeammate(person){
     var left=team.filter(function(p){return p.touches===0&&p!==person;})
       .map(function(p){return p.cfg.number+'號'+p.cfg.name;});
     var extra='';
-    if(allTouched()){
-      extra=touches+1>=9?'注意：觸球將達 9 次，他碰到後一定要打過去囉！'
+    if(rescuePass){
+      extra='他接球運球調整後，自動回到進攻，由站立球員做球／攻擊！';
+    }else if(allTouched()){
+      extra=touches+1>=9?'注意：觸球將達 9 次，他碰到後一定要由站立球員打過去囉！'
         :'再傳一球找機會（觸球 '+(touches+1)+' / 10），他碰到後自動回到攻擊！';
     }else if(left.length===0){
-      extra='他碰到後六人全碰，會自動進入攻擊，點選攻擊者就好！';
+      extra='他碰到後六人全碰，會自動進入攻擊，點選站立攻擊者就好！';
     }else{
       extra=left.length>2?'之後還差 '+left.length+' 人沒碰到球'
         :left.length?'之後還差 '+left.join('、')+' 沒碰到球':'六個人都快碰到球了！';
@@ -2108,13 +2300,12 @@ function enterRouteChoose(person){
   refreshHUD(person);
 }
 function assignExpertAttacker(lane){
-  var candidates=team.filter(function(person){
-    return person!==pendingSetter&&person.touches<2;
-  });
+  /* 殺球者必須是站立球員、不是做球員（不連續觸球）、未達2次觸球 */
+  var candidates=eligibleAttackers(team,pendingSetter);
   if(!candidates.length)return null;
   candidates.sort(function(a,b){
-    var sa=Math.abs(a.x-laneX(lane))+(a.cfg.wheelchair?0.75:0)-(a.cfg.player?0.12:0);
-    var sb=Math.abs(b.x-laneX(lane))+(b.cfg.wheelchair?0.75:0)-(b.cfg.player?0.12:0);
+    var sa=Math.abs(a.x-laneX(lane))-(a.cfg.player?0.12:0);
+    var sb=Math.abs(b.x-laneX(lane))-(b.cfg.player?0.12:0);
     return sa-sb;
   });
   return candidates[0];
@@ -2124,9 +2315,12 @@ function chooseRoute(lane,autoHelp){
   pendingLane=lane;spikeDirection=lane;
   pendingAttacker=assignExpertAttacker(lane);
   if(!pendingAttacker){
+    /* 安全網：沒有合格站立殺球者時不讓做球員直接回擊，
+       改先運球傳給輪椅球員調整，再由站立球員進攻（launchChoose 救援運球） */
     var setter=pendingSetter;pendingSetter=null;
-    setHint('沒有適合的攻擊者，改由做球員<span class="hl">直接回擊</span>保底！');
-    enterAttackWait(setter);
+    touches++;setter.touches++;lastToucher=setter;
+    hideChooseUI();syncExpertUI();
+    launchChoose(setter);
     return;
   }
   state='setting';
@@ -2577,10 +2771,12 @@ function tryPlayerHit(){
     return;
   }
   if(isChoosing()){
-    setHint(isExpertSetterSelection()
-      ?'<span class="hl">做球！</span>點上方跳動的頭像，選做球員！'
+    setHint(rescuePass
+      ?'<span class="hl">先運球調整！</span>點上方跳動的頭像，選輪椅球員接球運球！'
+      :isExpertSetterSelection()
+      ?'<span class="hl">做球！</span>點上方跳動的頭像，選站立球員做球！'
       :isAttackSelection()
-      ?'<span class="hl">六人全碰到了！</span>點上方跳動的頭像，選攻擊者打過網！'
+      ?'<span class="hl">六人全碰到了！</span>點上方跳動的頭像，選站立球員攻擊！'
       :'<span class="hl">快點選下一位接球的人！</span>點上方頭像、場上球員，或按數字鍵 1–6！');
     return;
   }
@@ -2838,7 +3034,7 @@ function goHome(){
   touches=0;sequence=[];seqIdx=0;flight=null;oppError=null;
   server=null;serveTimer=0;serveSpot=null;serveTargetSpot=null;
   tossTimer=0;tossHintShown=false;endTimer=0;contactTimer=0;
-  lastToucher=null;extraPass=false;
+  lastToucher=null;extraPass=false;rescuePass=false;
   pendingAttacker=null;pendingSetter=null;hoverSpot=null;
   routeTimer=0;settingTimer=0;aimTimer=0;spikeTimer=0;attackTimer=0;
   hideBanner();hideChooseUI();   /* 選人倒數、力道條、攻擊/做球/殺球面板全收起 */
@@ -3334,6 +3530,16 @@ window.__bv={
       touches:p.touches,wheelchair:!!p.cfg.wheelchair,player:!!p.cfg.player};}
     return {state:state,phase:phase,difficulty:difficulty,touches:touches,
       scoreOurs:scoreOurs,scoreTheirs:scoreTheirs,gapLane:gapLane,
+      pendingAttacker:pendingAttacker?pack(pendingAttacker):null,
+      pendingSetter:pendingSetter?pack(pendingSetter):null,
+      lastToucher:lastToucher?lastToucher.cfg.number:null,
+      rescuePass:rescuePass,extraPass:extraPass,
+      attackBannerVisible:!$('attackBanner').hidden,
+      attackBannerTitle:$('attackBannerTitle').textContent,
+      attackBannerSub:$('attackBannerSub').textContent,
+      chooseLabel:$('chooseLabel').textContent,
+      avatarClasses:avatarSets.ours.map(function(a){
+        return {n:a.person.cfg.number,cls:a.el.className};}),
       hint:hintText.textContent,hintVisible:!hintEl.hidden,
       zoomScale:(window.visualViewport?window.visualViewport.scale:1),
       pointBannerVisible:!$('pointBanner').hidden,
@@ -3358,6 +3564,13 @@ window.__bv={
     touches=opts.touches||1;
     team.forEach(function(p){p.touches=opts.allTouched?1:(p===passer?1:0);});
     if(opts.allTouched)touches=opts.touches||6;
+    if(opts.counts){
+      team.forEach(function(p){
+        if(opts.counts[p.cfg.number]!=null)p.touches=opts.counts[p.cfg.number];
+      });
+      touches=team.reduce(function(sum,p){return sum+p.touches;},0);
+      if(opts.touches!=null)touches=opts.touches;
+    }
     lastToucher=passer;seqIdx=touches;
     ballPos.set(passer.x+0.4,1.62,passer.z-0.3);
     launchChoose(passer,{x:x,z:z});
@@ -3374,6 +3587,15 @@ window.__bv={
     if(powerActive)lockPower(false);
   },
   hit:function(){tryPlayerHit();},
+  sampleOpponentSequences:function(n,diff){
+    var out=[];
+    for(var i=0;i<(n||200);i++){
+      out.push(theirsSequenceFor(diff||difficulty).map(function(p){
+        return {n:p.cfg.number,wheelchair:!!p.cfg.wheelchair};
+      }));
+    }
+    return out;
+  },
   goHome:function(){goHome();},
   setTimeScale:function(v){timeScale=v||1;}
 };

@@ -87,6 +87,9 @@
   .avatar.passCandidate .face{border-color:#0e8a7b;box-shadow:0 0 0 3px #7fe0d2,0 0 16px rgba(14,138,123,.75);transform:scale(1.14)}
   .avatar.blockedShake{animation:blockedShake .32s ease-in-out}
   @keyframes blockedShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+  .avatar.blockedFlash .face{border-color:#e03131!important;filter:none;background:#e03131!important;
+    box-shadow:0 0 0 5px rgba(224,49,49,.85),0 0 22px rgba(224,49,49,.85)!important}
+  .avatar.blockedFlash .name{color:#e03131!important}
   .avatar .serveMark{position:absolute;left:-8px;bottom:-8px;width:24px;height:24px;border-radius:50%;
     background:#fff;font-size:15px;line-height:24px;display:none;border:2px solid #f2762e;
     box-shadow:0 3px 8px rgba(242,118,46,.55);z-index:2}
@@ -400,7 +403,9 @@
 
   /* ---------- 雙人對戰（同機）：藍隊左、紅隊右，86 吋觸控大螢幕優先 ----------
      操作區分置左右對應隊伍，持球／發球方高亮、另一方變淡不可點；
-     所有文字提示都在上方（輪到誰橫幅、選人條、攻擊橫幅），不擋球場。 */
+     比賽進行中不顯示任何提示訊息框／橫幅（輪到誰看頭像列高亮與發球大按鈕位置，
+     攻擊時機看站立頭像跳動），只有球落地／得分判定時才出現得分橫幅；
+     選人倒數只留畫面上緣極細進度條（持球隊顏色、無文字），不擋球場。 */
   #turnBanner{position:fixed;left:50%;transform:translateX(-50%);z-index:13;pointer-events:none;
     top:calc(170px + env(safe-area-inset-top,0px));max-width:min(97vw,1020px);white-space:nowrap;
     overflow:hidden;text-overflow:ellipsis;text-align:center;color:#fff;
@@ -409,7 +414,6 @@
   #turnBanner[hidden]{display:none}
   #turnBanner.blue{background:linear-gradient(180deg,#3d8bdb,#1f6fd6)}
   #turnBanner.red{background:linear-gradient(180deg,#f0564f,#e23b3b)}
-  #rotateHint{display:none}
   body.versus #hudRow{justify-content:center}
   body.versus #scorePanel{min-width:250px;padding:8px 22px 9px}
   body.versus #matchScore .ours b{color:#1f6fd6}
@@ -432,18 +436,20 @@
     flex-direction:row;gap:8px}
   body.versus .hudBtn{min-width:76px;min-height:52px;font-size:16px}
   body.versus #hint{display:none}
-  body.versus #chooseBar{bottom:auto;top:calc(302px + env(safe-area-inset-top,0px));width:min(700px,94vw);padding:8px 18px 10px}
-  body.versus #chooseLabel{font-size:19px}
-  body.versus #chooseTrack{height:14px}
-  body.versus #attackBanner{bottom:auto;top:calc(302px + env(safe-area-inset-top,0px));font-size:27px;padding:11px 34px}
-  body.versus #attackBanner.blue{background:linear-gradient(180deg,rgba(61,139,219,.92),rgba(31,111,214,.92));
-    box-shadow:0 10px 28px rgba(31,111,214,.5)}
-  body.versus #attackBanner.red{background:linear-gradient(180deg,rgba(240,86,79,.92),rgba(226,59,59,.92));
-    box-shadow:0 10px 28px rgba(226,59,59,.5)}
+  /* 比賽進行中不跳提示框：輪到誰／攻擊提示橫幅一律不顯示 */
+  body.versus #turnBanner,body.versus #attackBanner{display:none!important}
+  /* 選人倒數：畫面上緣極細進度條，無文字、不擋球場；顏色＝持球隊，急迫時轉紅橘 */
+  body.versus #chooseBar{left:0;right:0;bottom:auto;top:env(safe-area-inset-top,0px);
+    transform:none;width:auto;padding:0;background:transparent;border-radius:0;box-shadow:none}
+  body.versus #chooseLabel{display:none}
+  body.versus #chooseTrack{height:6px;margin:0;border-radius:0;background:rgba(255,255,255,.45)}
+  body.versus #chooseFill{border-radius:0;background:#1f6fd6}
+  body.versus #chooseBar.side-red #chooseFill{background:#e23b3b}
+  body.versus #chooseBar.urgent #chooseFill{background:linear-gradient(90deg,#e03131,#f2762e)}
+  /* 只有球落地／得分判定時出現的得分橫幅，標題用得分隊顏色 */
   body.versus #pointBanner{top:36%}
-  /* 攻擊橫幅出現時選人條只留倒數，不重複文字、不遮球場 */
-  body.versus:has(#attackBanner:not([hidden])) #chooseLabel{display:none}
-  body.versus:has(#attackBanner:not([hidden])) #chooseBar{padding:6px 18px}
+  body.versus #pointTitle.blue{color:#1f6fd6}
+  body.versus #pointTitle.red{color:#e23b3b}
   body.versus #joyBase,body.versus #keyHint{display:none}
   body.versus #hitBtn{position:fixed;z-index:12;width:168px;height:168px;font-size:38px;
     bottom:calc(30px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));left:34px;right:auto;
@@ -479,12 +485,8 @@
     body.versus #nextServeLine{font-size:14px}
     body.versus #phaseLabel{font-size:16px}
     body.versus #touchCount{font-size:23px}
-    body.versus #turnBanner{font-size:31px;padding:11px 42px;top:calc(198px + env(safe-area-inset-top,0px))}
     body.versus #btnCol{bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
     body.versus .hudBtn{min-width:92px;min-height:60px;font-size:18px}
-    body.versus #chooseBar,body.versus #attackBanner{top:calc(344px + env(safe-area-inset-top,0px))}
-    body.versus #attackBanner{font-size:33px}
-    body.versus #chooseLabel{font-size:23px}
     body.versus #hitBtn{width:200px;height:200px;font-size:46px}
   }
   /* 平板橫式 */
@@ -495,15 +497,12 @@
     body.versus .avatar .name{font-size:11.5px}
     body.versus .teamTitle{font-size:15px}
     body.versus #scorePanel{min-width:200px;padding:6px 14px}
-    body.versus #turnBanner{font-size:19px;top:calc(152px + env(safe-area-inset-top,0px));padding:6px 22px}
     body.versus #btnCol{bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
     body.versus .hudBtn{min-width:60px;min-height:46px;font-size:14px}
-    body.versus #chooseBar,body.versus #attackBanner{top:calc(258px + env(safe-area-inset-top,0px))}
-    body.versus #attackBanner{font-size:21px}
     body.versus #hitBtn{width:132px;height:132px;font-size:30px;left:20px}
     body.versus.serve-right #hitBtn{right:20px}
   }
-  /* 手機直式：橫向球場縮放適應，提示轉橫式更佳 */
+  /* 手機直式：橫向球場縮放適應（轉橫式提示只寫在開始畫面，比賽中不跳訊息框） */
   @media (max-width:640px){
     body.versus .teamPanel{width:auto;top:calc(108px + env(safe-area-inset-top,0px));padding:4px 5px 5px;border-width:3px}
     body.versus #panelOurs{left:5px}
@@ -515,19 +514,11 @@
     body.versus .teamTitle{font-size:12.5px}
     body.versus #scorePanel{min-width:0;max-width:76vw;align-items:center;text-align:center;padding:5px 12px}
     body.versus #nextServeLine,body.versus #phaseLabel{display:none}
-    body.versus #turnBanner{font-size:15.5px;top:calc(196px + env(safe-area-inset-top,0px));padding:6px 14px;max-width:97vw}
     body.versus #btnCol{top:calc(244px + env(safe-area-inset-top,0px));bottom:auto;max-width:97vw;flex-wrap:nowrap}
     body.versus .hudBtn{min-width:52px;min-height:42px;font-size:13px}
     body.versus #homeBtn{flex:none;min-height:42px}
-    body.versus #chooseBar,body.versus #attackBanner{top:calc(300px + env(safe-area-inset-top,0px))}
-    body.versus #attackBanner{font-size:18px;padding:8px 18px}
-    body.versus #chooseLabel{font-size:15px}
     body.versus #hitBtn{width:112px;height:112px;font-size:26px;left:16px}
     body.versus.serve-right #hitBtn{right:16px}
-    body.versus #rotateHint{display:block;position:fixed;left:50%;transform:translateX(-50%);z-index:12;
-      bottom:calc(146px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-      background:rgba(23,58,77,.72);color:#fff;font-size:13.5px;font-weight:800;
-      border-radius:999px;padding:7px 16px;pointer-events:none;white-space:nowrap}
   }
 </style>
 </head>
@@ -557,7 +548,6 @@
 </div>
 
 <div id="turnBanner" hidden role="status" aria-live="polite"></div>
-<div id="rotateHint">📱 轉成橫式，球場更大更好玩！</div>
 
 <div id="hint" role="status" aria-live="polite">
   <svg width="46" height="52" viewBox="0 0 46 52" aria-hidden="true">
@@ -654,7 +644,7 @@
     </div>
     <div class="versusInfo" id="versusInfo" hidden>
       🔵 <b class="blue">藍隊在左</b>、🔴 <b class="red">紅隊在右</b>，同一台裝置輪流操作，適合 <b>86 吋觸控螢幕</b>兩個人站在兩側玩！<br>
-      輪到哪一隊，<b>上方橫幅</b>和那一隊的頭像列會亮起來：點頭像（或場上球員）選下一位接球者，六人全碰後點選<b>站立球員</b>攻擊；發球按自己那一側的大按鈕拋球、再按一次擊出。先得 <b>5 分</b>獲勝，手機建議轉橫式。
+      輪到哪一隊，那一隊的<b>頭像列會亮起來</b>、另一隊變淡；比賽中<b>不跳提示訊息框</b>擋視線，球落地得分時才顯示原因。點頭像（或場上球員）選下一位接球者，六人全碰後<b>跳動的站立頭像</b>就是攻擊者人選；發球按自己那一側的大按鈕拋球、再按一次擊出。先得 <b>5 分</b>獲勝，手機建議轉橫式。
     </div>
     <div class="difficultyBox" id="startDiffBox" aria-label="選擇難度">
       <div class="diffTitle">選擇難度</div>
@@ -722,7 +712,7 @@
       🌏 氣球排球 1989 年起源於日本北九州市，源於身心障礙者希望能與非身心障礙者一起運動的心願——所以大家一起碰球，就是這項運動最重要的精神！<br><br>
       🎮 四種難度：<b>初級</b>隊友自動接力，每次傳球落點圈先出現，接球的隊友自己跑（輪椅推）到落點接球；<b>中級</b>每次觸球後氣球飄向落點圈，你自己點選下一位接球的人（點頭像、點場上球員或按數字鍵 1–6），他會移動到落點接球，球不會突然出現在他頭上。選到自己（2 號）時，自己移動到落點圈按擊球。太慢沒選、選太晚或選離落點太遠的人來不及趕到、選到剛碰過的人（連續觸球）或已碰 2 次的人，都會失分；氣球滯空會依接球者距離自動拉長，選得及時就接得到。<b>六人全碰後會自動進入攻擊</b>，點選<b>站立球員</b>當攻擊者（輪椅球員不擔任攻擊手，頭像會變灰色，點了只會提醒、不判犯規），他移動到落點接球後打過網；<b>進階</b>一樣自己選人，攻擊者就位後氣球停在他前方等你，<b>點一下擊球</b>決定力道（綠色區剛剛好，太小碰網、太大出界），太久沒點風寶會幫你打過去。想多傳一球找機會，攻擊時按下方小小的「繼續傳球」即可，傳完會自動回到攻擊。進階發球同樣點一下決定力道。<br><br>
       🏆 <b>專家級「運球—做球—殺球」</b>：這是真實比賽常見的進攻模式。<b>運球</b>時六人傳球讓全員觸球，重點是<b>把球傳得高、慢慢飄向落點圈，讓隊友好接球</b>；你點選下一位接球的人，他自己跑（輪椅球員推輪椅）到落點接球，選人時間很寬裕；六人全碰後自動<b>做球</b>，先點選<b>站立球員</b>當做球員（輪椅球員不擔任做球員，頭像會變灰色），他移動到落點接球後，再選左／中／右攻擊路線，做球員把球做高送到網前，<b>站立球員</b>當攻擊者移動到 2.5 公尺線後就位殺球；最後<b>殺球</b>先調方向（不倒數），再按「落球殺球」，氣球落下時看粉紅時機圈碰到綠圈、力道指標在綠區，點一下出手。殺向空檔容易得分，打向防守球員可能被接起，太早／太晚或力道不對會碰網或出界。做球與殺球都計入 10 次與每人 2 次限制；觸球數不夠完成做球＋殺球時，會改為直接回擊保底。每個階段一次只做一個決定；做球／殺球階段太久沒操作風寶會幫忙，但運球選人選太晚、或選離落點太遠的人，仍可能來不及趕到落點而落地失分。<br><br>
-      👥 <b>雙人對戰（同機）</b>：藍隊在左、紅隊在右，球網在中央，兩個人用同一台裝置輪流操作（86 吋觸控螢幕最適合，手機建議轉橫式）。規則同中級：發球依 1–6 號輪替、得分換邊、失誤有第二次機會；持球方點頭像或場上球員選下一位接球者，六人全碰後點選站立球員攻擊，輪椅球員不做球不攻擊。選人逾時、連續觸球、第三次觸球、超過 10 次、來不及到落點都會失分，沒有電腦幫忙，先得 5 分獲勝。<br><br>
+      👥 <b>雙人對戰（同機）</b>：藍隊在左、紅隊在右，球網在中央，兩個人用同一台裝置輪流操作（86 吋觸控螢幕最適合，手機建議轉橫式）。規則同中級：發球依 1–6 號輪替、得分換邊、失誤有第二次機會；持球方點頭像或場上球員選下一位接球者，六人全碰後點選站立球員攻擊，輪椅球員不做球不攻擊。比賽進行中不顯示提示訊息框，輪到誰看頭像列高亮與發球大按鈕位置，球落地或犯規判分時才出現得分橫幅說明原因。選人逾時、連續觸球、第三次觸球、超過 10 次、來不及到落點都會失分，沒有電腦幫忙，先得 5 分獲勝。<br><br>
       🎮 這個遊戲是教學簡化版：<b>先得 5 分</b>獲勝、雙方<b>依 1–6 號輪流發球，得分後換邊</b>，讓你練習發球和接球。正式比賽是 15 分鐘、先得 15 分；進階犯規先不在遊戲裡判罰。
     </div>
     <button class="bigBtn" id="ruleCloseBtn" type="button">知道了！</button>
@@ -792,7 +782,7 @@ var hintEl=$('hint'),hintTimer=null;
    （awardPoint／handleServeFault 本來就會把原因寫進橫幅）。
    difficulty 宣告在下方，函式執行時已賦值；typeof 檢查涵蓋初始化前。 */
 function hintShownForDifficulty(){
-  if(isVersus())return false;   /* 雙人改看上方「輪到誰」橫幅，訊息框不顯示 */
+  if(isVersus())return false;   /* 雙人比賽中不顯示任何訊息框，輪到誰看頭像列高亮 */
   return typeof difficulty==='undefined'||difficulty==='easy'||difficulty==='medium';
 }
 function syncHintVisibility(){
@@ -1478,7 +1468,7 @@ function refreshHUD(nextPerson){
     a.el.classList.toggle('attackBlocked',atkBlocked);
     a.el.classList.toggle('passCandidate',passCand);
     if(person.atkLabel){
-      person.atkLabel.visible=atkCand&&visible;
+      person.atkLabel.visible=atkCand&&visible&&!versus;   /* 雙人不顯示場上文字標籤，攻擊看頭像跳動 */
       person.atkLabel.position.y=versus?2.62:(person.cfg.player?2.55:2.12);
     }
     if(person.setterLabel)person.setterLabel.visible=(setterCand||pendingSetter===person)&&visible;
@@ -1705,6 +1695,13 @@ function syncExpertUI(){
    進入攻擊狀態就自動出現，離開就自動消失。 */
 var bannerMode='';
 function syncAttackUI(){
+  if(isVersus()){
+    /* 雙人比賽中不跳攻擊提示橫幅：攻擊時機由站立頭像跳動表示 */
+    $('attackBanner').hidden=true;
+    $('choiceBtns').hidden=true;
+    bannerMode='';
+    return;
+  }
   var atk=isAttackSelection();
   var rescue=isChoosing()&&rescuePass;
   var show=atk||rescue;
@@ -1737,49 +1734,20 @@ function syncAttackUI(){
   var showContinue=atk&&difficulty==='hard'&&touches<9;
   if($('choiceBtns').hidden===showContinue)$('choiceBtns').hidden=!showContinue;
 }
-/* 雙人「輪到誰」橫幅：上方置中、隊伍顏色，不擋球場；
-   同步發球鈕位置（發球方那一側）與顯示（只有發球時出現大按鈕） */
+/* 雙人比賽中不顯示提示訊息框／橫幅：輪到誰由頭像列高亮／變淡與
+   發球大按鈕出現的位置表示，攻擊時機由站立頭像跳動表示；
+   這裡只同步發球鈕（發球方那一側、只有發球時出現）與上緣倒數細條的隊伍顏色。
+   唯一會出現的訊息是球落地／得分判定時的得分橫幅（showBanner）。 */
 function syncVersusUI(){
-  var banner=$('turnBanner');
+  $('turnBanner').hidden=true;
+  var choose=$('chooseBar');
+  choose.classList.toggle('side-blue',isVersus()&&possessionSide==='ours');
+  choose.classList.toggle('side-red',isVersus()&&possessionSide==='theirs');
   if(!isVersus()||state==='menu'||state==='matchEnd'){
-    banner.hidden=true;
     document.body.classList.remove('serve-right');
     hitBtn.classList.toggle('versusHidden',isVersus());
     return;
   }
-  var side=null,text='';
-  if(state==='playerServeReady'&&server){
-    side=servingSide;
-    var arrived=Math.hypot(server.tx-server.x,server.tz-server.z)<0.18;
-    text=sideIcon(side)+' 輪到'+sideName(side)+'：'+server.cfg.number+'號'+server.cfg.name+
-      (serveAttempt===2?'第二次發球機會':'發球')+(arrived?'，按大按鈕拋球！':'，走向發球位置…');
-  }else if(state==='playerServeToss'&&server){
-    side=servingSide;
-    text=sideIcon(side)+' '+sideName(side)+server.cfg.number+'號'+server.cfg.name+'拋球了，球到高處按大按鈕擊出！';
-  }else if(state==='serveFault'&&server){
-    side=servingSide;
-    text=sideIcon(side)+' '+sideName(side)+'發球失誤，還有第二次機會！';
-  }else if(isChoosing()){
-    side=possessionSide;
-    text=sideIcon(side)+' 輪到'+sideName(side)+'操作：'+
-      (rescuePass?'先選輪椅球員運球調整！'
-       :isAttackSelection()?'六人全碰，選站立球員攻擊！'
-       :'點頭像選下一位接球者！');
-  }else if(state==='flight'&&flight&&flight.receiver){
-    side=flight.receiver.side;
-    text=sideIcon(side)+' '+sideName(side)+flight.receiver.cfg.number+'號'+flight.receiver.cfg.name+'移動到落點接球…';
-  }else if(state==='attackAuto'&&pendingAttacker){
-    side=pendingAttacker.side;
-    text=sideIcon(side)+' '+sideName(side)+pendingAttacker.cfg.number+'號'+pendingAttacker.cfg.name+'攻擊！';
-  }else if(phase==='point'){
-    side=possessionSide;
-    text='🎈 得分！下一分換邊發球';
-  }
-  if(side&&text){
-    banner.hidden=false;
-    banner.className=side==='ours'?'blue':'red';
-    if(banner.textContent!==text)banner.textContent=text;
-  }else banner.hidden=true;
   document.body.classList.toggle('serve-right',servingSide==='theirs');
   var serveTurn=(state==='playerServeReady'||state==='playerServeToss');
   hitBtn.classList.toggle('versusHidden',!serveTurn);
@@ -1954,6 +1922,8 @@ function showBanner(title,reason,isTheirs){
   var t=$('pointTitle');
   t.textContent=title;
   t.classList.toggle('theirs',!!isTheirs);
+  t.classList.toggle('blue',isVersus()&&!isTheirs);
+  t.classList.toggle('red',isVersus()&&!!isTheirs);
   $('pointReason').textContent=reason;
   var b=$('pointBanner');
   b.hidden=true;void b.offsetWidth;b.hidden=false;   /* 重播彈出動畫 */
@@ -1985,7 +1955,7 @@ function setupServe(){
   var off=serveBallOffset(servingSide);
   ballPos.set(server.x+off.x,1.3,server.z+off.z);
   serveRing.position.set(pos.x,0.09,pos.z);serveRing.visible=true;   /* 圈標在發球位置，發球者走過去 */
-  serveLabel.position.set(server.x,2.5,server.z);serveLabel.visible=true;
+  serveLabel.position.set(server.x,2.5,server.z);serveLabel.visible=!isVersus();   /* 雙人發球看頭像標記與大按鈕位置 */
   var label=serverLabel(server,servingSide);
   if(server.cfg.player||isVersus()){
     /* 單人輪到我方2號、或雙人任一隊發球：由真人操作。
@@ -2387,9 +2357,10 @@ function moveVerb(person){
    提示同時寫進選人條與橫幅副標，進階／專家沒有訊息框也看得到。 */
 function blockSelection(person,chooseText,hintHtml){
   if(flight)flight.chooseSlow=true;
-  $('chooseLabel').textContent=chooseText;
+  /* 雙人不跳訊息框：只用頭像抖動＋紅框閃爍回饋（下方），不寫文字提示 */
+  if(!isVersus())$('chooseLabel').textContent=chooseText;
   /* 橫幅副標同步提示；先標記目前模式，避免下一幀 syncAttackUI 用預設文字覆蓋 */
-  if(isAttackSelection()||rescuePass){
+  if(!isVersus()&&(isAttackSelection()||rescuePass)){
     var bm=rescuePass?'rescue':isExpertSetterSelection()?'setter'
       :touches>=9?'attack9':touches>=8?'attack8':'attack';
     bannerMode=bm+'|'+possessionSide+'|'+gameMode;
@@ -2402,9 +2373,9 @@ function blockSelection(person,chooseText,hintHtml){
   setHint(hintHtml);
   avatarSets.ours.concat(avatarSets.theirs).forEach(function(a){
     if(a.person!==person)return;
-    a.el.classList.remove('blockedShake');void a.el.offsetWidth;
-    a.el.classList.add('blockedShake');
-    setTimeout(function(){a.el.classList.remove('blockedShake');},380);
+    a.el.classList.remove('blockedShake','blockedFlash');void a.el.offsetWidth;
+    a.el.classList.add('blockedShake','blockedFlash');
+    setTimeout(function(){a.el.classList.remove('blockedShake','blockedFlash');},700);
   });
   refreshHUD();
 }
@@ -3789,8 +3760,7 @@ function update(dt){
        攻擊橫幅出現時則疊在橫幅上方，兩者不重疊 */
     var hintBox=$('hint'),chooseEl=$('chooseBar'),atkBox=$('attackBanner');
     if(isVersus()){
-      var anchor=!atkBox.hidden?atkBox:$('turnBanner');
-      chooseEl.style.top=(anchor.offsetTop+anchor.offsetHeight+8)+'px';
+      chooseEl.style.top='';   /* 上緣極細進度條，位置由 CSS 固定、無文字 */
     }else if(!hintBox.hidden)
       chooseEl.style.top=(hintBox.offsetTop+hintBox.offsetHeight+8)+'px';
     else if(!atkBox.hidden)
@@ -3895,6 +3865,11 @@ window.__bv={
       attackBannerTitle:$('attackBannerTitle').textContent,
       attackBannerSub:$('attackBannerSub').textContent,
       chooseLabel:$('chooseLabel').textContent,
+      chooseBarVisible:!$('chooseBar').hidden,
+      chooseBarRect:(function(){var r=$('chooseBar').getBoundingClientRect();
+        return {x:r.x,y:r.y,w:r.width,h:r.height};})(),
+      chooseLabelVisible:getComputedStyle($('chooseLabel')).display!=='none',
+      pointTitle:$('pointTitle').textContent,
       avatarClasses:avatarSets.ours.map(function(a){
         return {n:a.person.cfg.number,cls:a.el.className};}),
       theirsAvatarClasses:avatarSets.theirs.map(function(a){
